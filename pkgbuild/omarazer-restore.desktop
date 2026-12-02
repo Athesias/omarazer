@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=OmaRazer restore
+Comment=Applies the active OmaRazer profile to the mouse at login
+Exec=omarazer apply --wait 900
+Terminal=false
+NoDisplay=true

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=OmaRazer
+Comment=Lighting, DPI, buttons and macros for the Razer Basilisk V3 Pro 35K
+Exec=omarazer
+Icon=omarazer
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=razer;mouse;rgb;dpi;macro;basilisk;
+StartupWMClass=omarazer

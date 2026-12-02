@@ -1,0 +1,27 @@
+#pragma once
+
+#include <QJsonObject>
+#include <QString>
+
+// OmaRazer's settings: named profiles of everything the mouse does, plus the
+// macros they share, in one JSON document at ~/.config/omarazer/config.json.
+//
+// {"version": 1, "activeProfile": "Default", "profileOrder": [...],
+//  "profiles": {"Default": {dpi, pollRate, lighting, scroll, power, buttons}},
+//  "macros": [...]}
+namespace Store {
+QString defaultPath();
+QJsonObject load(const QString &path, bool *found = nullptr);
+// Writes beside the file and renames over it, so a crash never leaves half
+// a config behind.
+bool save(const QString &path, const QJsonObject &document);
+
+QJsonObject defaultProfile();
+// Fills in anything a profile is missing (older versions, hand edits) and
+// clamps values to what the mouse accepts.
+QJsonObject normalized(const QJsonObject &profile, int maxDpi = 35000, int ledCount = 13);
+
+// Reads and writes "lighting.mode"-style paths inside a JSON object.
+QJsonValue get(const QJsonObject &object, const QString &path);
+QJsonObject set(const QJsonObject &object, const QString &path, const QJsonValue &value);
+}

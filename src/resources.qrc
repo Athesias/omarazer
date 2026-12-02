@@ -1,0 +1,25 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="ActionButton.qml">qml/ActionButton.qml</file>
+        <file alias="BatteryIcon.qml">qml/BatteryIcon.qml</file>
+        <file alias="ButtonsPage.qml">qml/ButtonsPage.qml</file>
+        <file alias="Card.qml">qml/Card.qml</file>
+        <file alias="ColorPicker.qml">qml/ColorPicker.qml</file>
+        <file alias="Colors.js">qml/Colors.js</file>
+        <file alias="DevicePage.qml">qml/DevicePage.qml</file>
+        <file alias="HelpOverlay.qml">qml/HelpOverlay.qml</file>
+        <file alias="LightingPage.qml">qml/LightingPage.qml</file>
+        <file alias="MacrosPage.qml">qml/MacrosPage.qml</file>
+        <file alias="Main.qml">qml/Main.qml</file>
+        <file alias="MouseView.qml">qml/MouseView.qml</file>
+        <file alias="OverviewPage.qml">qml/OverviewPage.qml</file>
+        <file alias="PageScroll.qml">qml/PageScroll.qml</file>
+        <file alias="PerformancePage.qml">qml/PerformancePage.qml</file>
+        <file alias="ProfilesPage.qml">qml/ProfilesPage.qml</file>
+        <file alias="Segmented.qml">qml/Segmented.qml</file>
+        <file alias="ShortcutField.qml">qml/ShortcutField.qml</file>
+        <file alias="omarazer.svg">../pkgbuild/omarazer.svg</file>
+        <file alias="i18n/en.json">i18n/en.json</file>
+        <file alias="skill/SKILL.md">skill/SKILL.md</file>
+    </qresource>
+</RCC>

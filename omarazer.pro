@@ -1,0 +1,33 @@
+QT += core gui qml quick quickcontrols2 dbus svg
+
+CONFIG += c++17 release
+TARGET = omarazer
+TEMPLATE = app
+
+HEADERS += \
+    src/backend.h \
+    src/cli.h \
+    src/inputlistener.h \
+    src/keycodes.h \
+    src/macros.h \
+    src/razerdevice.h \
+    src/remapper.h \
+    src/store.h \
+    src/theme.h \
+    src/translator.h
+
+SOURCES += \
+    src/main.cpp \
+    src/backend.cpp \
+    src/cli.cpp \
+    src/inputlistener.cpp \
+    src/keycodes.cpp \
+    src/keycodes_table.cpp \
+    src/macros.cpp \
+    src/razerdevice.cpp \
+    src/remapper.cpp \
+    src/store.cpp \
+    src/theme.cpp \
+    src/translator.cpp
+
+RESOURCES += src/resources.qrc
