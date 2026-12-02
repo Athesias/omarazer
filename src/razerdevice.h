@@ -79,6 +79,9 @@ public:
     bool setScrollMode(int mode);
     bool setScrollAcceleration(bool on);
     bool setSmartReel(bool on);
+    // Driver mode hands the mouse's own buttons (the multi-function trigger,
+    // DPI and scroll mode) to Linux instead of handling them in the mouse.
+    bool setDriverMode(bool on);
     // zone is "underglow", "logo" or "wheel"; brightness 0-100.
     bool setBrightness(const QString &zone, double brightness);
     // zone is "all", "logo" or "wheel"; effect "static", "spectrum", "wave"
@@ -86,6 +89,9 @@ public:
     bool setEffect(const QString &zone, const QString &effect, const QColor &color = {}, int direction = 1);
     // One color per LED, in matrix order.
     bool setMatrix(const QList<QColor> &colors);
+    // A frame of an animation: the colors, and with show also the switch to
+    // the custom effect, which only has to happen once.
+    bool setFrame(const QList<QColor> &colors, bool show);
 
     QString lastError() const { return m_lastError; }
 

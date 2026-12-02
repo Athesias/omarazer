@@ -20,11 +20,11 @@ ScrollView {
         Item { Layout.preferredHeight: 8 }
         ColumnLayout {
             spacing: 4
-            Label { text: scroll.title; font.pixelSize: 24; font.weight: Font.Bold; color: "#f2f2f4" }
+            Label { text: scroll.title; font.pixelSize: 24; font.weight: Font.Bold; color: theme.textStrong }
             Label {
                 visible: scroll.subtitle.length > 0
                 text: scroll.subtitle
-                color: "#8d8d96"
+                color: theme.textMuted
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
             }

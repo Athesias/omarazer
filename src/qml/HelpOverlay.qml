@@ -14,14 +14,14 @@ Rectangle {
         width: 460
         height: grid.implicitHeight + 80
         radius: theme.radius
-        color: "#17171a"
-        border.color: "#2a2a30"
+        color: theme.surface
+        border.color: theme.border
 
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 28
             spacing: 16
-            Label { text: qsTr("Keyboard shortcuts"); font.pixelSize: 18; font.weight: Font.Bold; color: "#f2f2f4" }
+            Label { text: qsTr("Keyboard shortcuts"); font.pixelSize: 18; font.weight: Font.Bold; color: theme.textStrong }
             GridLayout {
                 id: grid
                 columns: 2
@@ -50,10 +50,10 @@ Rectangle {
                                 Layout.preferredWidth: 130
                                 implicitHeight: 26
                                 radius: Math.min(4, theme.radius)
-                                color: "#232328"
-                                Label { anchors.centerIn: parent; text: modelData[0]; color: "#ececef"; font.family: "monospace" }
+                                color: theme.border
+                                Label { anchors.centerIn: parent; text: modelData[0]; color: theme.textStrong; font.family: "monospace" }
                             }
-                            Label { text: modelData[1]; color: "#c8c8ce"; Layout.leftMargin: 12; Layout.fillWidth: true; horizontalAlignment: Text.AlignLeft }
+                            Label { text: modelData[1]; color: theme.text; Layout.leftMargin: 12; Layout.fillWidth: true; horizontalAlignment: Text.AlignLeft }
                         }
                     }
                 }

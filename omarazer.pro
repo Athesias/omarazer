@@ -7,8 +7,10 @@ TEMPLATE = app
 HEADERS += \
     src/backend.h \
     src/cli.h \
+    src/cycle.h \
     src/inputlistener.h \
     src/keycodes.h \
+    src/lightingservice.h \
     src/macros.h \
     src/razerdevice.h \
     src/remapper.h \
@@ -20,9 +22,11 @@ SOURCES += \
     src/main.cpp \
     src/backend.cpp \
     src/cli.cpp \
+    src/cycle.cpp \
     src/inputlistener.cpp \
     src/keycodes.cpp \
     src/keycodes_table.cpp \
+    src/lightingservice.cpp \
     src/macros.cpp \
     src/razerdevice.cpp \
     src/remapper.cpp \

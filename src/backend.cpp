@@ -1,19 +1,29 @@
 #include "backend.h"
 
+#include "cycle.h"
+#include "lightingservice.h"
+
 #include "keycodes.h"
 #include "macros.h"
 #include "store.h"
 #include "theme.h"
 
+#include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
 #include <QDir>
+#include <QJsonDocument>
+#include <QProcess>
+#include <algorithm>
 #include <QFile>
 #include <QFileInfo>
 #include <QUuid>
 
-// The mouse's 13 LEDs in matrix order: the scroll wheel, the logo, then the
-// underglow strip around the base.
-static constexpr int WheelLed = 0;
-static constexpr int LogoLed = 1;
+// The mouse's 13 LEDs in matrix order: the logo, the scroll wheel, then the
+// underglow strip around the base from the thumb side to the right side.
+static constexpr int LogoLed = 0;
+static constexpr int WheelLed = 1;
 
 Backend::Backend(Theme *theme, const QString &configPath, QObject *parent, RazerDevice *device, Remapper *remapper)
     : QObject(parent),
@@ -37,8 +47,8 @@ Backend::Backend(Theme *theme, const QString &configPath, QObject *parent, Razer
     m_liveTimer.start();
 
     if (m_theme)
-        connect(m_theme, &Theme::changed, this, [this] {
-            if (Store::get(m_profile, "lighting.mode").toString() == "accent")
+        connect(m_theme, &Theme::colorsChanged, this, [this] {
+            if (Store::get(m_profile, "lighting.mode").toString() == "theme")
                 applyLighting();
         });
 
@@ -94,6 +104,7 @@ void Backend::load() {
             {"profileOrder", QJsonArray{"Default"}},
             {"profiles", QJsonObject{{"Default", Store::normalized(first, m_device->maxDpi(), m_device->ledCount())}}},
             {"macros", m_doc.value("macros").toArray()},
+            {"lightingPresets", m_doc.value("lightingPresets").toArray()},
         };
         Store::save(m_path, m_doc);
     }
@@ -127,7 +138,7 @@ void Backend::takePendingSnapshot() {
 bool Backend::applyDevice() {
     bool done = m_device->awake();
     if (done)
-        for (const char *section : {"dpi", "pollRate", "lighting", "scroll", "power"})
+        for (const char *section : {"dpi", "pollRate", "lighting", "scroll", "power", "takeOverButtons"})
             done = applySection(section) && done;
     return done;
 }
@@ -194,10 +205,11 @@ void Backend::redo() {
 }
 
 void Backend::applyDifferences(const QJsonObject &before, const QJsonObject &after, const QJsonArray &macrosBefore) {
-    for (const char *section : {"dpi", "pollRate", "lighting", "scroll", "power"})
+    for (const char *section : {"dpi", "pollRate", "lighting", "scroll", "power", "takeOverButtons"})
         if (before.value(section) != after.value(section))
             applySection(section);
-    if (before.value("buttons") != after.value("buttons") || macrosBefore != m_doc.value("macros").toArray())
+    if (before.value("buttons") != after.value("buttons") || before.value("hypershift") != after.value("hypershift")
+        || macrosBefore != m_doc.value("macros").toArray())
         applyButtons();
 }
 
@@ -207,6 +219,10 @@ bool Backend::applyAll(bool wait) {
 }
 
 bool Backend::applySection(const QString &section) {
+    // Even while the mouse sleeps: the service puts driver mode on when it
+    // wakes.
+    if (section == "takeOverButtons")
+        driveService();
     if (!m_device->awake())
         return false;
     if (section == "dpi") {
@@ -220,6 +236,8 @@ bool Backend::applySection(const QString &section) {
         return m_device->setPollRate(m_profile.value("pollRate").toInt(1000));
     if (section == "lighting")
         return applyLighting();
+    if (section == "takeOverButtons")
+        return m_device->setDriverMode(m_profile.value("takeOverButtons").toBool());
     if (section == "scroll") {
         const QJsonObject scroll = m_profile.value("scroll").toObject();
         bool done = m_device->setScrollMode(scroll.value("mode").toInt());
@@ -234,24 +252,88 @@ bool Backend::applySection(const QString &section) {
     return true;
 }
 
-QColor Backend::accent() const {
-    return QColor(m_theme ? m_theme->accent() : QString("#FFD60A"));
+QStringList Backend::themeLedColors() const {
+    const QJsonObject l = m_profile.value("lighting").toObject();
+    const QString style = l.value("themeStyle").toString("accent");
+    const bool vivid = l.value("vivid").toBool(true);
+    if (m_theme)
+        return m_theme->ledColors(style, vivid, m_device->ledCount());
+    Theme fallback(QDir::tempPath() + "/omarazer-no-theme");
+    return fallback.ledColors(style, vivid, m_device->ledCount());
+}
+
+// The background service that animates spectrum and wave with the user's
+// colors (lightingservice.h), reached over the session bus.
+static bool lightingServiceRunning() {
+    auto *bus = QDBusConnection::sessionBus().interface();
+    return bus && bus->isServiceRegistered(LightingService::Name);
+}
+
+// Stop and Hold(true) wait for the reply, so no frame lands after them;
+// the rest are sent without waiting, so a slider drag stays smooth.
+static void callLightingService(const QString &method, const QVariantList &args = {}, bool wait = true) {
+    auto message = QDBusMessage::createMethodCall(LightingService::Name, LightingService::Path,
+                                                  LightingService::Name, method);
+    message.setArguments(args);
+    if (wait)
+        QDBusConnection::sessionBus().call(message, QDBus::Block, 2000);
+    else
+        QDBusConnection::sessionBus().send(message);
+}
+
+void Backend::driveService() {
+    // Only a real mouse gets the service (tests use one nobody owns), and
+    // only the installed binary is started as it.
+    if (!m_device->available())
+        return;
+    const QJsonObject lighting = m_profile.value("lighting").toObject();
+    const bool animated = Cycle::animated(lighting);
+    const bool driverMode = m_profile.value("takeOverButtons").toBool();
+    const QString json = QString::fromUtf8(QJsonDocument(lighting).toJson(QJsonDocument::Compact));
+    if (lightingServiceRunning()) {
+        // Driver mode first, so stopping the animation doesn't end the
+        // service that should keep it.
+        callLightingService("KeepDriverMode", {driverMode}, false);
+        if (animated)
+            callLightingService("Play", {json}, false);
+        else
+            callLightingService("Stop");
+        return;
+    }
+    if (!animated && !driverMode)
+        return;
+    // Just started and not on the bus yet: tell it the latest once it is.
+    if (m_serviceStarted.isValid() && m_serviceStarted.elapsed() < 3000) {
+        QTimer::singleShot(300, this, [this] { driveService(); });
+        return;
+    }
+    QStringList args{"service", "--lighting", json};
+    if (driverMode)
+        args << "--driver-mode";
+    const QString program = QCoreApplication::applicationFilePath();
+    if (QFileInfo(program).fileName() == "omarazer" && QProcess::startDetached(program, args))
+        m_serviceStarted.start();
 }
 
 bool Backend::applyLighting() {
+    const QJsonObject l = m_profile.value("lighting").toObject();
+    const QString mode = l.value("mode").toString();
+    // Before anything else, so a stopped animation can't paint over the new
+    // lighting, and even while the mouse sleeps: the service waits for it.
+    driveService();
     if (!m_device->awake())
         return false;
     m_identifying = false;
-    const QJsonObject l = m_profile.value("lighting").toObject();
-    const QString mode = l.value("mode").toString();
     // The underglow follows the device-wide brightness; the logo and the
     // wheel each have their own.
     bool done = m_device->setBrightness("underglow", l.value("brightness").toDouble());
     done = m_device->setBrightness("logo", l.value("logoBrightness").toDouble()) && done;
     done = m_device->setBrightness("wheel", l.value("wheelBrightness").toDouble()) && done;
 
-    if (mode == "static" || mode == "accent")
-        return m_device->setEffect("all", "static", mode == "accent" ? accent() : QColor(l.value("color").toString())) && done;
+    if (mode == "static")
+        return m_device->setEffect("all", "static", QColor(l.value("color").toString())) && done;
+    if (Cycle::animated(l))
+        return done;
     if (mode == "spectrum")
         return m_device->setEffect("all", "spectrum") && done;
     if (mode == "wave")
@@ -260,7 +342,14 @@ bool Backend::applyLighting() {
         return m_device->setEffect("all", "none") && done;
 
     QList<QColor> colors;
-    if (mode == "zones") {
+    if (mode == "theme") {
+        for (const auto &c : themeLedColors())
+            colors << QColor(c);
+        // One color everywhere is a static effect, which the mouse keeps
+        // through sleep more reliably than a custom matrix.
+        if (std::all_of(colors.begin(), colors.end(), [&](const QColor &c) { return c == colors.first(); }))
+            return m_device->setEffect("all", "static", colors.first()) && done;
+    } else if (mode == "zones") {
         const QJsonObject zones = l.value("zones").toObject();
         for (int i = 0; i < m_device->ledCount(); ++i)
             colors << QColor(zones.value(i == WheelLed ? "wheel" : i == LogoLed ? "logo" : "underglow").toString());
@@ -274,6 +363,8 @@ bool Backend::applyLighting() {
 void Backend::identifyLed(int index) {
     if (!m_device->awake())
         return;
+    if (!m_identifying && lightingServiceRunning())
+        callLightingService("Hold", {true});
     QList<QColor> colors;
     for (int i = 0; i < m_device->ledCount(); ++i)
         colors << (i == index ? QColor(Qt::white) : QColor(Qt::black));
@@ -281,12 +372,16 @@ void Backend::identifyLed(int index) {
 }
 
 void Backend::endIdentify() {
-    if (m_identifying)
-        applyLighting();
+    if (!m_identifying)
+        return;
+    if (lightingServiceRunning())
+        callLightingService("Hold", {false}, false);
+    applyLighting();
 }
 
 bool Backend::applyButtons(bool wait) {
-    return m_remapper->apply(Macros::preset(m_profile.value("buttons").toObject(), m_doc.value("macros").toArray()), wait);
+    return m_remapper->apply(Macros::preset(m_profile.value("buttons").toObject(), m_doc.value("macros").toArray(),
+                                            m_profile.value("hypershift").toObject()), wait);
 }
 
 void Backend::syncFromDevice() {
@@ -339,17 +434,24 @@ void Backend::cycleStage(int step) {
     selectStage(next);
 }
 
-void Backend::setBinding(const QString &input, const QVariantMap &binding) {
-    QJsonObject buttons = m_profile.value("buttons").toObject();
+void Backend::setBinding(const QString &input, const QVariantMap &binding, bool hypershift) {
+    QJsonObject layer = hypershift ? m_profile.value("hypershift").toObject() : QJsonObject{};
+    QJsonObject buttons = hypershift ? layer.value("buttons").toObject() : m_profile.value("buttons").toObject();
     const QJsonObject value = QJsonObject::fromVariantMap(binding);
     if (value.value("action").toString("default") == "default")
         buttons.remove(input);
     else
         buttons.insert(input, value);
     QJsonObject changed = m_profile;
-    changed.insert("buttons", buttons);
+    if (hypershift) {
+        layer.insert("buttons", buttons);
+        changed.insert("hypershift", layer);
+    } else {
+        changed.insert("buttons", buttons);
+    }
     static const QStringList known{"BTN_LEFT", "BTN_RIGHT", "BTN_MIDDLE", "WHEEL_UP", "WHEEL_DOWN",
-                                   "TILT_LEFT", "TILT_RIGHT", "BTN_SIDE", "BTN_EXTRA"};
+                                   "TILT_LEFT", "TILT_RIGHT", "BTN_SIDE", "BTN_EXTRA",
+                                   "MULTI_TRIGGER", "DPI_BUTTON", "SCROLL_MODE_BUTTON"};
     QJsonArray extra = changed.value("extraButtons").toArray();
     if (!known.contains(input) && !extra.contains(input))
         extra.append(input);
@@ -362,11 +464,26 @@ void Backend::setBinding(const QString &input, const QVariantMap &binding) {
     commit(doc);
 }
 
+void Backend::setHypershiftButton(const QString &input) {
+    set("hypershift.button", input);
+}
+
+void Backend::setTakeOverButtons(bool on) {
+    set("takeOverButtons", on);
+}
+
 void Backend::forgetButton(const QString &input) {
     QJsonObject changed = m_profile;
     QJsonObject buttons = changed.value("buttons").toObject();
     buttons.remove(input);
     changed.insert("buttons", buttons);
+    QJsonObject hypershift = changed.value("hypershift").toObject();
+    QJsonObject layer = hypershift.value("buttons").toObject();
+    layer.remove(input);
+    hypershift.insert("buttons", layer);
+    if (hypershift.value("button").toString() == input)
+        hypershift.insert("button", "");
+    changed.insert("hypershift", hypershift);
     QJsonArray extra;
     for (const auto &e : changed.value("extraButtons").toArray())
         if (e.toString() != input)
@@ -391,21 +508,48 @@ QVariantList Backend::buttons() const {
         {"TILT_RIGHT", QT_TR_NOOP("Wheel tilt right"), "wheel"},
         {"BTN_EXTRA", QT_TR_NOOP("Forward (front side button)"), "side"},
         {"BTN_SIDE", QT_TR_NOOP("Back (rear side button)"), "side"},
+        // The mouse handles these itself and sends Linux nothing, unless
+        // OmaRazer takes them over by putting it in driver mode.
+        {"MULTI_TRIGGER", QT_TR_NOOP("Multi-function trigger"), "onboard"},
+        {"SCROLL_MODE_BUTTON", QT_TR_NOOP("Scroll-mode button"), "onboard"},
+        {"DPI_BUTTON", QT_TR_NOOP("DPI button"), "onboard"},
     };
+    const bool takeOver = m_profile.value("takeOverButtons").toBool();
     const QJsonObject bindings = m_profile.value("buttons").toObject();
+    const QJsonObject hypershift = m_profile.value("hypershift").toObject();
+    const QJsonObject shifted = hypershift.value("buttons").toObject();
+    const QString shift = Macros::hypershiftButton(hypershift);
     const QJsonArray macros = m_doc.value("macros").toArray();
     QVariantList list;
     auto add = [&](const QString &id, const QString &label, const QString &where, bool learned) {
+        const bool inMouse = where == "onboard" && !takeOver;
         const QJsonObject binding = bindings.value(id).toObject();
+        const QJsonObject shiftBinding = shifted.value(id).toObject();
         list << QVariantMap{
             {"id", id},
             {"label", label},
             {"where", where},
             {"learned", learned},
             {"fixed", id == "BTN_LEFT"},
+            {"onboard", where == "onboard"},
+            {"inMouse", inMouse},
+            {"isHypershift", id == shift},
+            // Something Linux sees held down, so it can be the Hypershift button.
+            {"holdable", !inMouse && id != "BTN_LEFT" && Macros::input(id).type == 1 && Macros::input(id).code >= 0},
             {"binding", binding.toVariantMap()},
-            {"description", Macros::describe(binding, macros)},
+            {"description", inMouse ? tr("Handled inside the mouse")
+                            : id == shift ? tr("Hypershift")
+                            // Passed on untouched: an extra mouse button, by its Linux
+                            // code (what Hyprland's mouse:N binds use).
+                            : where == "onboard" && binding.isEmpty() ? tr("Mouse button %1").arg(Macros::input(id).code)
+                            : Macros::describe(binding, macros)},
             {"customized", !binding.isEmpty()},
+            {"hypershift", shiftBinding.toVariantMap()},
+            {"hypershiftDescription", inMouse ? tr("Handled inside the mouse")
+                                      : id == shift ? tr("Hypershift")
+                                      : shiftBinding.isEmpty() ? tr("Same as without Hypershift")
+                                      : Macros::describe(shiftBinding, macros)},
+            {"hypershiftCustomized", !shiftBinding.isEmpty()},
         };
     };
     for (const auto &k : known)
@@ -439,6 +583,108 @@ QString Backend::saveMacro(const QVariantMap &macro) {
     return id;
 }
 
+QJsonArray Backend::lightingPresetsJson() const {
+    // The user's own first: they're the ones made for this mouse.
+    QJsonArray all = m_doc.value("lightingPresets").toArray();
+    for (const auto &p : Store::builtinLightingPresets())
+        all.append(p);
+    const QJsonObject lighting = m_profile.value("lighting").toObject();
+    for (int i = 0; i < all.size(); ++i) {
+        QJsonObject p = all[i].toObject();
+        bool active = p.value("mode").toString() == lighting.value("mode").toString();
+        const QJsonObject values = p.value("values").toObject();
+        for (const auto &key : Store::presetKeys(p.value("mode").toString()))
+            if (values.contains(key))
+                active = active && values.value(key) == lighting.value(key);
+        p.insert("active", active);
+        p.insert("builtin", p.value("builtin").toBool());
+        all[i] = p;
+    }
+    return all;
+}
+
+QVariantList Backend::lightingPresets() const {
+    return lightingPresetsJson().toVariantList();
+}
+
+QString Backend::saveLightingPreset(const QString &name) {
+    const QJsonObject lighting = m_profile.value("lighting").toObject();
+    const QString mode = lighting.value("mode").toString();
+    const QStringList keys = Store::presetKeys(mode);
+    if (keys.isEmpty())
+        return {};
+    QJsonArray presets = m_doc.value("lightingPresets").toArray();
+    QString title = name.trimmed();
+    if (title.isEmpty()) {
+        int n = 1;
+        for (const auto &p : presets)
+            n += p.toObject().value("mode").toString() == mode;
+        title = tr("Preset %1").arg(n);
+    }
+    QJsonObject values;
+    for (const auto &key : keys)
+        values.insert(key, lighting.value(key));
+
+    QString id;
+    for (int i = 0; i < presets.size(); ++i) {
+        QJsonObject p = presets[i].toObject();
+        if (p.value("mode").toString() == mode && p.value("name").toString().compare(title, Qt::CaseInsensitive) == 0) {
+            id = p.value("id").toString();
+            p.insert("values", values);
+            presets[i] = p;
+        }
+    }
+    if (id.isEmpty()) {
+        id = QUuid::createUuid().toString(QUuid::WithoutBraces).left(8);
+        presets.append(QJsonObject{{"id", id}, {"name", title}, {"mode", mode}, {"values", values}});
+    }
+    QJsonObject doc = m_doc;
+    doc.insert("lightingPresets", presets);
+    commit(doc);
+    emit message(tr("Saved preset “%1”").arg(title));
+    return id;
+}
+
+bool Backend::applyLightingPreset(const QString &id) {
+    for (const auto &value : lightingPresetsJson()) {
+        const QJsonObject p = value.toObject();
+        if (p.value("id").toString() != id)
+            continue;
+        QJsonObject profile = Store::set(m_profile, "lighting.mode", p.value("mode"));
+        const QJsonObject values = p.value("values").toObject();
+        for (const auto &key : Store::presetKeys(p.value("mode").toString()))
+            if (values.contains(key))
+                profile = Store::set(profile, "lighting." + key, values.value(key));
+        profile = Store::normalized(profile, m_device->maxDpi(), m_device->ledCount());
+        if (profile != m_profile) {
+            QJsonObject doc = m_doc;
+            QJsonObject profiles = doc.value("profiles").toObject();
+            profiles.insert(activeProfile(), profile);
+            doc.insert("profiles", profiles);
+            commit(doc);
+        }
+        return true;
+    }
+    return false;
+}
+
+void Backend::deleteLightingPreset(const QString &id) {
+    QJsonArray presets;
+    for (const auto &p : m_doc.value("lightingPresets").toArray())
+        if (p.toObject().value("id").toString() != id)
+            presets.append(p);
+    if (presets.size() == m_doc.value("lightingPresets").toArray().size())
+        return;
+    QString name;
+    for (const auto &p : m_doc.value("lightingPresets").toArray())
+        if (p.toObject().value("id").toString() == id)
+            name = p.toObject().value("name").toString();
+    QJsonObject doc = m_doc;
+    doc.insert("lightingPresets", presets);
+    commit(doc);
+    emit message(tr("Deleted preset “%1”. Ctrl+Z brings it back.").arg(name));
+}
+
 void Backend::deleteMacro(const QString &id) {
     QJsonArray macros;
     for (const auto &m : m_doc.value("macros").toArray())
@@ -455,6 +701,13 @@ void Backend::deleteMacro(const QString &id) {
             if (buttons.value(input).toObject().value("macro").toString() == id)
                 buttons.remove(input);
         p.insert("buttons", buttons);
+        QJsonObject hypershift = p.value("hypershift").toObject();
+        QJsonObject layer = hypershift.value("buttons").toObject();
+        for (const auto &input : layer.keys())
+            if (layer.value(input).toObject().value("macro").toString() == id)
+                layer.remove(input);
+        hypershift.insert("buttons", layer);
+        p.insert("hypershift", hypershift);
         profiles.insert(name, p);
     }
     doc.insert("profiles", profiles);
@@ -604,7 +857,7 @@ bool Backend::setThemeHook(bool enabled) {
         done = file.open(QIODevice::WriteOnly)
             && file.write("#!/bin/sh\n"
                           "# Installed by OmaRazer (Lighting > Follow the theme while OmaRazer is closed).\n"
-                          "# Recolors the mouse when the Omarchy theme changes and its lighting uses the accent.\n"
+                          "# Recolors the mouse when the Omarchy theme changes and its lighting follows the theme.\n"
                           "command -v omarazer >/dev/null 2>&1 && exec omarazer theme-sync >/dev/null 2>&1\n") > 0;
         file.close();
         done = done && QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner

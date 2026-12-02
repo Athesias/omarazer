@@ -35,7 +35,7 @@ PageScroll {
         title: qsTr("Power")
         RowLayout {
             spacing: 12
-            Label { text: qsTr("Sleep after"); color: "#c8c8ce"; Layout.preferredWidth: 160 }
+            Label { text: qsTr("Sleep after"); color: theme.text; Layout.preferredWidth: 160 }
             Slider {
                 id: idle
                 Layout.fillWidth: true
@@ -46,7 +46,7 @@ PageScroll {
             Label {
                 Layout.preferredWidth: 90
                 horizontalAlignment: Text.AlignRight
-                color: "#8d8d96"
+                color: theme.textMuted
                 readonly property int seconds: page.profile.power ? page.profile.power.idle : 300
                 text: seconds % 60 === 0 ? qsTr("%n min", "", seconds / 60)
                                          : qsTr("%1 min %2 s").arg(Math.floor(seconds / 60)).arg(seconds % 60)
@@ -54,7 +54,7 @@ PageScroll {
         }
         RowLayout {
             spacing: 12
-            Label { text: qsTr("Low battery warning"); color: "#c8c8ce"; Layout.preferredWidth: 160 }
+            Label { text: qsTr("Low battery warning"); color: theme.text; Layout.preferredWidth: 160 }
             Slider {
                 Layout.fillWidth: true
                 from: 5; to: 25; stepSize: 1
@@ -64,14 +64,14 @@ PageScroll {
             Label {
                 Layout.preferredWidth: 90
                 horizontalAlignment: Text.AlignRight
-                color: "#8d8d96"
+                color: theme.textMuted
                 text: (page.profile.power ? page.profile.power.lowBattery : 10) + "%"
             }
         }
         Label {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            color: "#6f6f78"
+            color: theme.textFaint
             font.pixelSize: 12
             text: qsTr("Below the warning level the mouse dims its lights and blinks to tell you to charge it.")
         }
@@ -101,8 +101,8 @@ PageScroll {
                     RowLayout {
                         id: aboutRow
                         anchors.fill: parent
-                        Label { text: modelData[0]; color: "#8d8d96"; Layout.preferredWidth: 180 }
-                        Label { text: modelData[1]; color: "#ececef"; Layout.fillWidth: true; elide: Text.ElideRight }
+                        Label { text: modelData[0]; color: theme.textMuted; Layout.preferredWidth: 180 }
+                        Label { text: modelData[1]; color: theme.textStrong; Layout.fillWidth: true; elide: Text.ElideRight }
                     }
                 }
             }

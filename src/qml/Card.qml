@@ -14,8 +14,8 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: column.implicitHeight + 36
     radius: theme.radius
-    color: "#151518"
-    border.color: "#232328"
+    color: theme.surface
+    border.color: theme.border
 
     ColumnLayout {
         id: column
@@ -30,12 +30,12 @@ Rectangle {
                 text: card.title
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
-                color: "#ececef"
+                color: theme.textStrong
             }
             Label {
                 visible: card.subtitle.length > 0
                 text: card.subtitle
-                color: "#8d8d96"
+                color: theme.textMuted
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
             }

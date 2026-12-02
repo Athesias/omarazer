@@ -108,8 +108,8 @@ PageScroll {
             Layout.alignment: Qt.AlignTop
             implicitHeight: macroList.implicitHeight + 16
             radius: theme.radius
-            color: "#151518"
-            border.color: "#232328"
+            color: theme.surface
+            border.color: theme.border
             ColumnLayout {
                 id: macroList
                 anchors.fill: parent
@@ -120,7 +120,7 @@ PageScroll {
                     Layout.fillWidth: true
                     Layout.margins: 10
                     wrapMode: Text.WordWrap
-                    color: "#8d8d96"
+                    color: theme.textMuted
                     text: qsTr("No macros yet.")
                 }
                 Repeater {
@@ -158,7 +158,7 @@ PageScroll {
 
             RowLayout {
                 spacing: 10
-                Label { text: qsTr("When pressed:"); color: "#c8c8ce" }
+                Label { text: qsTr("When pressed:"); color: theme.text }
                 ComboBox {
                     Layout.preferredWidth: 250
                     textRole: "label"
@@ -178,7 +178,7 @@ PageScroll {
                     value: page.draft ? page.draft.repeat || 2 : 2
                     onValueModified: { const d = Colors.copy(page.draft); d.repeat = value; page.draft = d }
                 }
-                Label { visible: page.draft && page.draft.mode === "repeat"; text: qsTr("times"); color: "#8d8d96" }
+                Label { visible: page.draft && page.draft.mode === "repeat"; text: qsTr("times"); color: theme.textMuted }
             }
 
             // Recorder
@@ -187,8 +187,8 @@ PageScroll {
                 Layout.fillWidth: true
                 implicitHeight: recorderColumn.implicitHeight + 24
                 radius: Math.min(8, theme.radius)
-                color: page.recording ? "#2a1416" : "#121215"
-                border.color: page.recording ? "#ff5a4f" : "#2a2a30"
+                color: page.recording ? theme.dangerSurface : theme.sunken
+                border.color: page.recording ? theme.danger : theme.border
                 border.width: page.recording ? 2 : 1
                 focus: page.recording
                 onActiveFocusChanged: if (!activeFocus && page.recording) page.stopRecording()
@@ -233,7 +233,7 @@ PageScroll {
                     Label {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        color: page.recording ? "#ffd0cc" : "#8d8d96"
+                        color: page.recording ? theme.dangerText : theme.textMuted
                         text: page.recording
                               ? qsTr("Recording: type on the keyboard, or click in this box with any mouse button. Click Stop when done.")
                               : qsTr("Record adds keys and clicks as you do them, after the steps below.")
@@ -243,9 +243,9 @@ PageScroll {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 60
                         radius: Math.min(6, theme.radius)
-                        color: "#1d1012"
-                        border.color: "#5a2a2e"
-                        Label { anchors.centerIn: parent; text: qsTr("Click here to record mouse buttons"); color: "#c8a0a0" }
+                        color: theme.dangerSurface
+                        border.color: theme.dangerBorder
+                        Label { anchors.centerIn: parent; text: qsTr("Click here to record mouse buttons"); color: theme.dangerText }
                         MouseArea {
                             anchors.fill: parent
                             acceptedButtons: Qt.AllButtons
@@ -264,7 +264,7 @@ PageScroll {
             // Steps
             Label {
                 visible: page.draft && page.draft.steps.length === 0
-                color: "#6f6f78"
+                color: theme.textFaint
                 text: qsTr("No steps yet. Record some, or add them one at a time.")
             }
             Repeater {
@@ -275,30 +275,30 @@ PageScroll {
                     required property int index
                     Layout.fillWidth: true
                     spacing: 8
-                    Label { text: String(stepRow.index + 1); color: "#55555e"; Layout.preferredWidth: 22 }
+                    Label { text: String(stepRow.index + 1); color: theme.textFaint; Layout.preferredWidth: 22 }
                     Label {
                         visible: stepRow.modelData.type !== "wait" && stepRow.modelData.type !== "text"
                         text: backend.describeStep(stepRow.modelData)
-                        color: "#ececef"
+                        color: theme.textStrong
                         Layout.fillWidth: true
                     }
                     RowLayout {
                         visible: stepRow.modelData.type === "wait"
                         Layout.fillWidth: true
-                        Label { text: qsTr("Wait"); color: "#ececef" }
+                        Label { text: qsTr("Wait"); color: theme.textStrong }
                         SpinBox {
                             from: 10; to: 60000; stepSize: 10
                             editable: true
                             value: stepRow.modelData.ms || 10
                             onValueModified: page.updateStep(stepRow.index, { type: "wait", ms: value })
                         }
-                        Label { text: qsTr("ms"); color: "#8d8d96" }
+                        Label { text: qsTr("ms"); color: theme.textMuted }
                         Item { Layout.fillWidth: true }
                     }
                     RowLayout {
                         visible: stepRow.modelData.type === "text"
                         Layout.fillWidth: true
-                        Label { text: qsTr("Type"); color: "#ececef" }
+                        Label { text: qsTr("Type"); color: theme.textStrong }
                         TextField {
                             Layout.fillWidth: true
                             text: stepRow.modelData.text || ""
@@ -313,7 +313,7 @@ PageScroll {
 
             RowLayout {
                 spacing: 6
-                Label { text: qsTr("Add:"); color: "#8d8d96" }
+                Label { text: qsTr("Add:"); color: theme.textMuted }
                 ComboBox {
                     id: addKey
                     Layout.preferredWidth: 200
@@ -364,7 +364,7 @@ PageScroll {
         Label {
             width: 360
             wrapMode: Text.WordWrap
-            color: "#c8c8ce"
+            color: theme.text
             text: qsTr("Buttons that run it go back to their default. Ctrl+Z brings it back.")
         }
         onAccepted: {

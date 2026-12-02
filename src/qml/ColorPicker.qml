@@ -120,7 +120,7 @@ ColumnLayout {
             width: 34; height: 34
             radius: Math.min(4, theme.radius)
             color: picker.color
-            border.color: "#33333a"
+            border.color: theme.border
         }
         TextField {
             id: hex
@@ -129,7 +129,7 @@ ColumnLayout {
             leftPadding: 22
             inputMethodHints: Qt.ImhNoPredictiveText
             validator: RegularExpressionValidator { regularExpression: /[0-9a-fA-F]{0,6}/ }
-            Label { text: "#"; anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; color: "#8d8d96" }
+            Label { text: "#"; anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; color: theme.textMuted }
             onTextEdited: if (text.length === 6) picker.picked("#" + text.toLowerCase())
         }
         Item { Layout.fillWidth: true }
@@ -139,14 +139,15 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
         Repeater {
-            model: [theme.accent, "#ff2a2a", "#ff7a00", "#ffd60a", "#44d17a", "#00e5ff", "#2a6bff", "#8a3ffc", "#ff3fb4", "#ffffff"]
+            // The theme's own colors first, so a static color can match it.
+            model: [theme.accent].concat(theme.palette).concat(["#ffffff"])
             delegate: Rectangle {
                 required property var modelData
                 required property int index
                 width: 24; height: 24
                 radius: index === 0 ? 12 : Math.min(4, theme.radius)
                 color: modelData
-                border.color: picker.color.toString() === String(modelData).toLowerCase() ? "white" : "#33333a"
+                border.color: picker.color.toString() === String(modelData).toLowerCase() ? theme.textStrong : theme.border
                 border.width: picker.color.toString() === String(modelData).toLowerCase() ? 2 : 1
                 ToolTip.visible: index === 0 && swatchMouse.containsMouse
                 ToolTip.text: qsTr("Theme accent")

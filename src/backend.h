@@ -26,6 +26,7 @@ class Backend : public QObject {
     Q_PROPERTY(QStringList profiles READ profiles NOTIFY profileChanged)
     Q_PROPERTY(QVariantList macros READ macros NOTIFY profileChanged)
     Q_PROPERTY(QVariantList buttons READ buttons NOTIFY profileChanged)
+    Q_PROPERTY(QVariantList lightingPresets READ lightingPresets NOTIFY profileChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY historyChanged)
     Q_PROPERTY(bool canRedo READ canRedo NOTIFY historyChanged)
     Q_PROPERTY(bool learning READ learning NOTIFY learningChanged)
@@ -45,6 +46,10 @@ public:
     QStringList profiles() const;
     QVariantList macros() const { return m_doc.value("macros").toArray().toVariantList(); }
     QVariantList buttons() const;
+    // The user's presets, then the built-in ones, each with "active" set when the
+    // current lighting is exactly that preset.
+    QVariantList lightingPresets() const;
+    QJsonArray lightingPresetsJson() const;
     bool canUndo() const { return !m_undo.isEmpty(); }
     bool canRedo() const { return !m_redo.isEmpty(); }
     bool learning() const { return m_listener.listening(); }
@@ -57,11 +62,22 @@ public:
     Q_INVOKABLE void setLed(int index, const QString &color);
     Q_INVOKABLE void selectStage(int stage);
     Q_INVOKABLE void cycleStage(int step = 1);
-    Q_INVOKABLE void setBinding(const QString &input, const QVariantMap &binding);
+    // hypershift: the binding for while the Hypershift button is held.
+    Q_INVOKABLE void setBinding(const QString &input, const QVariantMap &binding, bool hypershift = false);
+    // The button to hold for Hypershift, or empty for none.
+    Q_INVOKABLE void setHypershiftButton(const QString &input);
+    // Let OmaRazer remap the trigger, DPI and scroll-mode buttons.
+    Q_INVOKABLE void setTakeOverButtons(bool on);
     Q_INVOKABLE void forgetButton(const QString &input);
 
     Q_INVOKABLE QString saveMacro(const QVariantMap &macro);
     Q_INVOKABLE void deleteMacro(const QString &id);
+
+    // Lighting presets belong to one effect and are shared by all profiles.
+    // Saving under a name the effect already has replaces that preset.
+    Q_INVOKABLE QString saveLightingPreset(const QString &name);
+    Q_INVOKABLE bool applyLightingPreset(const QString &id);
+    Q_INVOKABLE void deleteLightingPreset(const QString &id);
 
     Q_INVOKABLE bool switchProfile(const QString &name);
     Q_INVOKABLE bool newProfile(const QString &name, bool copyCurrent = true);
@@ -77,6 +93,8 @@ public:
     bool applyDevice();
     // Lights one LED so the user can see which one a dot on screen is.
     Q_INVOKABLE void identifyLed(int index);
+    // The colors the "Omarchy theme" lighting puts on the LEDs right now.
+    QStringList themeLedColors() const;
     Q_INVOKABLE void endIdentify();
 
     Q_INVOKABLE void startLearning();
@@ -112,7 +130,10 @@ private:
     void syncFromDevice();
     void deviceWoke();
     void takePendingSnapshot();
-    QColor accent() const;
+    // Starts, updates or stops the background animation for the lighting.
+    // Starts, updates or stops the background service (lightingservice.h)
+    // for the profile's lighting and driver mode.
+    void driveService();
 
     Theme *m_theme;
     QString m_path;
@@ -131,4 +152,5 @@ private:
     void watchFile();
     QTimer m_liveTimer;
     bool m_identifying = false;
+    QElapsedTimer m_serviceStarted;
 };

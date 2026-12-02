@@ -27,7 +27,7 @@ PageScroll {
                 Label {
                     visible: page.renaming !== row.modelData
                     text: row.modelData
-                    color: row.active ? "#f2f2f4" : "#c8c8ce"
+                    color: row.active ? theme.textStrong : theme.text
                     font.weight: row.active ? Font.DemiBold : Font.Normal
                     font.pixelSize: 15
                     Layout.fillWidth: true
@@ -84,7 +84,7 @@ PageScroll {
         Label {
             text: "omarazer profile \"" + backend.activeProfile + "\""
             font.family: "monospace"
-            color: "#ececef"
+            color: theme.textStrong
         }
     }
 
@@ -98,7 +98,7 @@ PageScroll {
         modal: true
         title: qsTr("Delete “%1”?").arg(target)
         standardButtons: Dialog.Cancel | Dialog.Ok
-        Label { text: qsTr("Ctrl+Z brings it back."); color: "#c8c8ce" }
+        Label { text: qsTr("Ctrl+Z brings it back."); color: theme.text }
         onAccepted: backend.deleteProfile(target)
     }
 }

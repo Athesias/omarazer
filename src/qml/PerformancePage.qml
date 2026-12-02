@@ -45,7 +45,7 @@ PageScroll {
                 }
                 Label {
                     text: qsTr("Stage %1").arg(stageRow.index + 1)
-                    color: stageRow.active ? "#f2f2f4" : "#b4b4bb"
+                    color: stageRow.active ? theme.textStrong : theme.text
                     font.weight: stageRow.active ? Font.DemiBold : Font.Normal
                     Layout.preferredWidth: 70
                 }

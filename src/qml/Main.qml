@@ -11,10 +11,13 @@ ApplicationWindow {
     minimumHeight: 620
     visible: true
     title: "OmaRazer"
-    color: "#0e0e10"
+    color: theme.background
 
-    Material.theme: Material.Dark
+    // Light themes get light controls; every color comes from the theme.
+    Material.theme: theme.dark ? Material.Dark : Material.Light
     Material.accent: theme.accent
+    Material.background: theme.surface
+    Material.foreground: theme.text
     Material.roundedScale: theme.radius
 
     property bool helpVisible: false
@@ -72,8 +75,8 @@ ApplicationWindow {
             Rectangle {
                 Layout.fillHeight: true
                 Layout.preferredWidth: 232
-                color: "#121215"
-                Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: "#1f1f24" }
+                color: theme.sunken
+                Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: theme.border }
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -92,7 +95,7 @@ ApplicationWindow {
                             text: "OmaRazer"
                             font.pixelSize: 19
                             font.weight: Font.Bold
-                            color: "#f2f2f4"
+                            color: theme.textStrong
                         }
                     }
 
@@ -108,26 +111,26 @@ ApplicationWindow {
                                 spacing: 12
                                 Label {
                                     text: modelData.icon
-                                    color: win.page === index ? theme.accent : "#8d8d96"
+                                    color: win.page === index ? theme.accent : theme.textMuted
                                     font.pixelSize: 15
                                     Layout.preferredWidth: 18
                                     horizontalAlignment: Text.AlignHCenter
                                 }
                                 Label {
                                     text: modelData.title
-                                    color: win.page === index ? "#f2f2f4" : "#b4b4bb"
+                                    color: win.page === index ? theme.textStrong : theme.text
                                     font.weight: win.page === index ? Font.DemiBold : Font.Normal
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                 }
-                                Label { text: String(index + 1); color: "#55555e"; font.pixelSize: 11 }
+                                Label { text: String(index + 1); color: theme.textFaint; font.pixelSize: 11 }
                             }
                         }
                     }
 
                     Item { Layout.fillHeight: true }
 
-                    Label { text: qsTr("Profile"); color: "#8d8d96"; font.pixelSize: 12 }
+                    Label { text: qsTr("Profile"); color: theme.textMuted; font.pixelSize: 12 }
                     ComboBox {
                         Layout.fillWidth: true
                         model: backend.profiles
@@ -147,20 +150,20 @@ ApplicationWindow {
                             text: !win.device.awake ? qsTr("Asleep")
                                 : win.device.battery < 0 ? qsTr("Battery unknown")
                                 : (win.device.charging ? qsTr("%1% · charging") : qsTr("%1%")).arg(win.device.battery)
-                            color: "#b4b4bb"
+                            color: theme.text
                             font.pixelSize: 12
                         }
                         Item { Layout.fillWidth: true }
                         Label {
                             text: win.device.awake ? qsTr("%1 DPI").arg(win.device.dpiX.toLocaleString(Qt.locale(), 'f', 0)) : ""
-                            color: "#8d8d96"
+                            color: theme.textMuted
                             font.pixelSize: 12
                         }
                     }
                     Label {
                         Layout.topMargin: 6
                         text: qsTr("Press ? for shortcuts")
-                        color: "#55555e"
+                        color: theme.textFaint
                         font.pixelSize: 11
                     }
                 }
@@ -178,7 +181,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     visible: !win.device.available || !win.device.awake
                     implicitHeight: banner.implicitHeight + 24
-                    color: !win.device.available ? "#3a1d1d" : "#1d2a3a"
+                    color: !win.device.available ? theme.dangerSurface : theme.infoSurface
                     ColumnLayout {
                         id: banner
                         anchors.fill: parent
@@ -189,12 +192,12 @@ ApplicationWindow {
                             text: !win.device.available ? win.device.problem
                                                          : qsTr("Your mouse is asleep")
                             font.weight: Font.DemiBold
-                            color: "#f2f2f4"
+                            color: theme.textStrong
                         }
                         Label {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
-                            color: "#c8c8ce"
+                            color: theme.text
                             text: !win.device.available ? win.device.problemDetail
                                 : qsTr("Move it or click a button to wake it up. Changes made meanwhile are sent when it wakes.")
                         }
@@ -213,7 +216,7 @@ ApplicationWindow {
                     OverviewPage { onNavigate: page => win.page = page }
                     PerformancePage {}
                     LightingPage {}
-                    ButtonsPage { id: buttonsPage; onNavigate: page => win.page = page }
+                    ButtonsPage { id: buttonsPage; objectName: "buttonsPage"; onNavigate: page => win.page = page }
                     MacrosPage { id: macrosPage }
                     DevicePage {}
                     ProfilesPage {}
@@ -237,12 +240,12 @@ ApplicationWindow {
             width: toastLabel.implicitWidth + 32
             height: 40
             radius: Math.min(8, theme.radius)
-            color: "#26262c"
-            border.color: "#3a3a42"
+            color: theme.raised
+            border.color: theme.borderStrong
             opacity: toastTimer.running ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
-            Label { id: toastLabel; anchors.centerIn: parent; text: toast.text; color: "#f2f2f4" }
+            Label { id: toastLabel; anchors.centerIn: parent; text: toast.text; color: theme.textStrong }
             Timer { id: toastTimer; interval: 3500 }
             Connections {
                 target: win.device

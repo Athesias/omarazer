@@ -14,6 +14,7 @@
         <file alias="MouseView.qml">qml/MouseView.qml</file>
         <file alias="OverviewPage.qml">qml/OverviewPage.qml</file>
         <file alias="PageScroll.qml">qml/PageScroll.qml</file>
+        <file alias="PresetChip.qml">qml/PresetChip.qml</file>
         <file alias="PerformancePage.qml">qml/PerformancePage.qml</file>
         <file alias="ProfilesPage.qml">qml/ProfilesPage.qml</file>
         <file alias="Segmented.qml">qml/Segmented.qml</file>

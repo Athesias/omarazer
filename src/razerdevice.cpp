@@ -288,6 +288,11 @@ bool RazerDevice::setLowBatteryThreshold(int percent) {
     return ok(call("razer.device.power", "setLowBatteryThreshold", {QVariant::fromValue(uchar(qBound(5, percent, 25)))}));
 }
 
+bool RazerDevice::setDriverMode(bool on) {
+    return ok(call("razer.device.misc", "setDeviceMode",
+                   {QVariant::fromValue(uchar(on ? 0x03 : 0x00)), QVariant::fromValue(uchar(0x00))}));
+}
+
 bool RazerDevice::setScrollMode(int mode) {
     return ok(call("razer.device.scroll", "setScrollMode", {QVariant::fromValue(uchar(mode))}));
 }
@@ -325,6 +330,10 @@ bool RazerDevice::setEffect(const QString &zone, const QString &effect, const QC
 }
 
 bool RazerDevice::setMatrix(const QList<QColor> &colors) {
+    return setFrame(colors, true);
+}
+
+bool RazerDevice::setFrame(const QList<QColor> &colors, bool show) {
     // setKeyRow takes [row, first column, last column, r, g, b, ...].
     QByteArray payload;
     payload.append(char(0)).append(char(0)).append(char(m_ledCount - 1));
@@ -333,5 +342,5 @@ bool RazerDevice::setMatrix(const QList<QColor> &colors) {
         payload.append(char(c.red())).append(char(c.green())).append(char(c.blue()));
     }
     return ok(call("razer.device.lighting.chroma", "setKeyRow", {payload}))
-        && ok(call("razer.device.lighting.chroma", "setCustom"));
+        && (!show || ok(call("razer.device.lighting.chroma", "setCustom")));
 }

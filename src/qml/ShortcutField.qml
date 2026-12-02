@@ -15,8 +15,8 @@ Rectangle {
 
     implicitHeight: 48
     radius: Math.min(6, theme.radius)
-    color: capturing ? "#1d1d22" : "#121215"
-    border.color: capturing ? theme.accent : "#2a2a30"
+    color: capturing ? theme.raised : theme.sunken
+    border.color: capturing ? theme.accent : theme.border
     border.width: capturing ? 2 : 1
 
     function labels(list) {
@@ -28,7 +28,7 @@ Rectangle {
         anchors.leftMargin: 14
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
-        color: field.capturing || field.keys.length > 0 ? "#f2f2f4" : "#6f6f78"
+        color: field.capturing || field.keys.length > 0 ? theme.textStrong : theme.textFaint
         text: field.capturing ? (field.combo.length > 0 ? field.labels(field.combo) : qsTr("Press keys… (Esc cancels)"))
                               : field.keys.length > 0 ? field.labels(field.keys) : qsTr("Click to record a shortcut")
     }

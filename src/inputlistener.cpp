@@ -1,6 +1,7 @@
 #include "inputlistener.h"
 
 #include "keycodes.h"
+#include "macros.h"
 
 #include <QDir>
 #include <QFile>
@@ -65,7 +66,7 @@ void InputListener::readFrom(int fd) {
     for (size_t i = 0; i < size_t(bytes) / sizeof(input_event); ++i) {
         const input_event &e = events[i];
         if (e.type == EV_KEY && e.value == 1) {
-            const QString name = KeyCodes::name(e.code);
+            const QString name = Macros::inputFor(e.code);
             if (!name.isEmpty())
                 emit pressed(name);
         } else if (e.type == EV_REL && e.code == REL_WHEEL && e.value != 0) {

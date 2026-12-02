@@ -118,7 +118,24 @@ Input input(const QString &id) {
     if (id == "WHEEL_DOWN") return {id, 2, 8, -1, 11};
     if (id == "TILT_LEFT") return {id, 2, 6, -1, 12};
     if (id == "TILT_RIGHT") return {id, 2, 6, 1, 12};
+    // What the mouse sends for its own buttons in driver mode (the OpenRazer
+    // driver's BTN_TASK, BTN_MOUSE + 11 and BTN_MOUSE + 12).
+    if (id == "MULTI_TRIGGER") return {id, 1, 0x117, 0, -1};
+    if (id == "DPI_BUTTON") return {id, 1, 0x11b, 0, -1};
+    if (id == "SCROLL_MODE_BUTTON") return {id, 1, 0x11c, 0, -1};
     return {id, 1, KeyCodes::code(id), 0, -1};
+}
+
+const QStringList &onboardButtons() {
+    static const QStringList ids{"MULTI_TRIGGER", "DPI_BUTTON", "SCROLL_MODE_BUTTON"};
+    return ids;
+}
+
+QString inputFor(int code) {
+    for (const auto &id : onboardButtons())
+        if (input(id).code == code)
+            return id;
+    return KeyCodes::name(code);
 }
 
 static QJsonObject combination(int type, int code, int threshold) {
@@ -128,15 +145,22 @@ static QJsonObject combination(int type, int code, int threshold) {
     return config;
 }
 
-QJsonArray preset(const QJsonObject &bindings, const QJsonArray &macros) {
+QString hypershiftButton(const QJsonObject &hypershift) {
+    // Only a button can be held; left click has to stay a left click.
+    const QString id = hypershift.value("button").toString();
+    const Input in = input(id);
+    return id.isEmpty() || id == "BTN_LEFT" || in.type != 1 || in.code < 0 ? QString() : id;
+}
+
+QJsonArray preset(const QJsonObject &bindings, const QJsonArray &macros, const QJsonObject &hypershift) {
     QJsonArray mappings;
-    const QStringList ids = bindings.keys();
-    for (const auto &id : ids) {
+    const QString shift = hypershiftButton(hypershift);
+    for (const auto &id : bindings.keys()) {
         const QString symbol = outputSymbol(bindings.value(id).toObject(), macros);
         const Input in = input(id);
         // Left click always stays a left click, so a binding can never take
-        // away the way to undo it.
-        if (symbol.isEmpty() || in.code < 0 || id == "BTN_LEFT")
+        // away the way to undo it. The Hypershift button's binding is below.
+        if (symbol.isEmpty() || in.code < 0 || id == "BTN_LEFT" || id == shift)
             continue;
         mappings.append(QJsonObject{
             {"input_combination", QJsonArray{combination(in.type, in.code, in.threshold)}},
@@ -152,6 +176,46 @@ QJsonArray preset(const QJsonObject &bindings, const QJsonArray &macros) {
                 {"output_symbol", "disable"},
                 {"mapping_type", "key_macro"},
                 {"name", "OmaRazer " + id + " (high resolution)"},
+            });
+    }
+
+    if (shift.isEmpty())
+        return mappings;
+    // The Hypershift button only shifts. input-remapper still counts it
+    // toward the combinations below, and puts a combination ahead of the
+    // single button it contains, so Hypershift + X wins over X.
+    const Input held = input(shift);
+    const QJsonObject heldConfig = combination(held.type, held.code, 0);
+    mappings.append(QJsonObject{
+        {"input_combination", QJsonArray{heldConfig}},
+        {"target_uinput", "mouse"},
+        {"output_symbol", "disable"},
+        {"mapping_type", "key_macro"},
+        {"name", "OmaRazer Hypershift"},
+    });
+    const QJsonObject layer = hypershift.value("buttons").toObject();
+    for (const auto &id : layer.keys()) {
+        const QString symbol = outputSymbol(layer.value(id).toObject(), macros);
+        const Input in = input(id);
+        if (symbol.isEmpty() || in.code < 0 || id == shift)
+            continue;
+        // No stray release of the Hypershift button when one fires.
+        mappings.append(QJsonObject{
+            {"input_combination", QJsonArray{heldConfig, combination(in.type, in.code, in.threshold)}},
+            {"target_uinput", targetFor(symbol)},
+            {"output_symbol", symbol},
+            {"mapping_type", "key_macro"},
+            {"release_combination_keys", false},
+            {"name", "OmaRazer Hypershift + " + id},
+        });
+        if (in.hiResCode >= 0)
+            mappings.append(QJsonObject{
+                {"input_combination", QJsonArray{heldConfig, combination(in.type, in.hiResCode, in.threshold)}},
+                {"target_uinput", "mouse"},
+                {"output_symbol", "disable"},
+                {"mapping_type", "key_macro"},
+                {"release_combination_keys", false},
+                {"name", "OmaRazer Hypershift + " + id + " (high resolution)"},
             });
     }
     return mappings;

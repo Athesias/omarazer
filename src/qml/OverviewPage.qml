@@ -9,7 +9,7 @@ PageScroll {
     signal navigate(int page)
     readonly property var device: backend.device
     readonly property var profile: backend.profile
-    readonly property var preview: Colors.preview(profile.lighting, theme.accent)
+    readonly property var preview: Colors.preview(profile.lighting, theme)
 
     title: device.available ? device.name : qsTr("Razer Basilisk V3 Pro 35K")
     subtitle: device.available
@@ -25,7 +25,7 @@ PageScroll {
             Layout.preferredHeight: 470
             Layout.alignment: Qt.AlignTop
             ledColors: page.preview.colors
-            rainbow: page.preview.rainbow
+            cycle: page.preview.cycle
         }
 
         GridLayout {
@@ -45,11 +45,11 @@ PageScroll {
                         text: page.device.battery < 0 ? "–" : page.device.battery.toLocaleString(Qt.locale(), 'f', 0) + "%"
                         font.pixelSize: 34
                         font.weight: Font.Bold
-                        color: page.device.battery < 0 ? "#55555e" : "#f2f2f4"
+                        color: page.device.battery < 0 ? theme.textFaint : theme.textStrong
                     }
                     Label {
                         text: page.device.charging ? qsTr("Charging") : page.device.awake ? qsTr("On battery") : qsTr("Asleep")
-                        color: page.device.charging ? theme.accent : "#8d8d96"
+                        color: page.device.charging ? theme.accent : theme.textMuted
                     }
                 }
                 ProgressBar {
@@ -71,7 +71,7 @@ PageScroll {
                           : "–"
                     font.pixelSize: 34
                     font.weight: Font.Bold
-                    color: page.device.awake ? "#f2f2f4" : "#55555e"
+                    color: page.device.awake ? theme.textStrong : theme.textFaint
                 }
                 Flow {
                     Layout.fillWidth: true
@@ -88,7 +88,7 @@ PageScroll {
                         }
                     }
                 }
-                Label { text: qsTr("Space cycles stages"); color: "#55555e"; font.pixelSize: 12 }
+                Label { text: qsTr("Space cycles stages"); color: theme.textFaint; font.pixelSize: 12 }
             }
 
             Card {
@@ -99,7 +99,7 @@ PageScroll {
                     text: qsTr("%1 Hz").arg((page.profile.pollRate || 0).toLocaleString(Qt.locale(), 'f', 0))
                     font.pixelSize: 34
                     font.weight: Font.Bold
-                    color: "#f2f2f4"
+                    color: theme.textStrong
                 }
                 ActionButton { text: qsTr("Change"); onClicked: page.navigate(1) }
             }
@@ -110,12 +110,12 @@ PageScroll {
                 Layout.horizontalStretchFactor: 1
                 Label {
                     text: ({
-                        "static": qsTr("Static color"), "accent": qsTr("Theme accent"), "spectrum": qsTr("Spectrum"),
+                        "static": qsTr("Static color"), "theme": qsTr("Omarchy theme"), "spectrum": qsTr("Spectrum"),
                         "wave": qsTr("Wave"), "zones": qsTr("Zones"), "custom": qsTr("Per-LED"), "off": qsTr("Off")
                     })[page.profile.lighting ? page.profile.lighting.mode : "spectrum"]
                     font.pixelSize: 26
                     font.weight: Font.Bold
-                    color: "#f2f2f4"
+                    color: theme.textStrong
                 }
                 ActionButton { text: qsTr("Change"); onClicked: page.navigate(2) }
             }
@@ -126,7 +126,7 @@ PageScroll {
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    color: "#c8c8ce"
+                    color: theme.text
                     readonly property int count: Object.keys(page.profile.buttons || {}).length
                     text: count === 0 ? qsTr("Every button does what it does out of the box.")
                                       : qsTr("%n button(s) remapped in this profile.", "", count)
@@ -135,7 +135,7 @@ PageScroll {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     visible: backend.remapper.state === "error"
-                    color: "#ff8a80"
+                    color: theme.dangerText
                     text: backend.remapper.error
                 }
                 ActionButton { text: qsTr("Edit buttons"); onClicked: page.navigate(3) }
