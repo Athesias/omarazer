@@ -111,6 +111,7 @@ private:
     QJsonObject activeProfileFrom(const QJsonObject &doc) const;
     void syncFromDevice();
     void deviceWoke();
+    void takePendingSnapshot();
     QColor accent() const;
 
     Theme *m_theme;

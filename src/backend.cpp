@@ -100,10 +100,17 @@ void Backend::load() {
     if (!m_doc.value("profiles").toObject().contains(activeProfile()))
         m_doc.insert("activeProfile", m_doc.value("profiles").toObject().begin().key());
     m_profile = activeProfileFrom(m_doc);
+    // Created while the mouse slept, and it's awake now: read its stages.
+    takePendingSnapshot();
 }
 
 void Backend::deviceWoke() {
-    if (m_doc.value("pendingSnapshot").toBool()) {
+    takePendingSnapshot();
+    applyDevice();
+}
+
+void Backend::takePendingSnapshot() {
+    if (m_doc.value("pendingSnapshot").toBool() && m_device->awake()) {
         const QJsonObject snapshot = m_device->snapshot();
         QJsonObject profiles = m_doc.value("profiles").toObject();
         QJsonObject first = profiles.value(activeProfile()).toObject();
@@ -115,7 +122,6 @@ void Backend::deviceWoke() {
         m_saveTimer.start();
         emit profileChanged();
     }
-    applyDevice();
 }
 
 bool Backend::applyDevice() {
