@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Adding support for a mouse
+    url: https://github.com/Athesias/omarazer/blob/main/docs/adding-a-device.md
+    about: The step-by-step guide for supporting a new mouse.
+  - name: Troubleshooting
+    url: https://github.com/Athesias/omarazer/blob/main/docs/troubleshooting.md
+    about: Fixes for the most common problems.

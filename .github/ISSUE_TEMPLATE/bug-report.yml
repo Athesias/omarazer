@@ -1,0 +1,41 @@
+name: Bug report
+description: Something doesn't work the way it should.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: mouse
+    attributes:
+      label: Mouse
+      placeholder: Razer Basilisk V3 Pro 35K, over the wireless dongle
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: "`omarazer status --json`"
+      description: Feel free to remove the serial number.
+      render: json
+  - type: textarea
+    id: preset
+    attributes:
+      label: "`omarazer preset` (for button or macro problems)"
+      render: json
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        `journalctl --user -u openrazer-daemon --since "1 hour ago"`, and for buttons `journalctl -u input-remapper --since "1 hour ago"`.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: "Output of: pacman -Q omarazer openrazer-daemon input-remapper hyprland"

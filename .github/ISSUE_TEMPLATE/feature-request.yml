@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest something OmaRazer could do.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: The goal behind the request helps us find the best way to get there.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How do you imagine it working?
+  - type: textarea
+    id: synapse
+    attributes:
+      label: How does Razer Synapse (or another app) do it, if it does?

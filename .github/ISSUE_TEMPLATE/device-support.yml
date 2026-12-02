@@ -1,0 +1,51 @@
+name: Support my mouse
+description: Ask for (or offer to add) support for a mouse OmaRazer doesn't fully support yet.
+title: "Device support: <brand and model>"
+labels: ["device support"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping OmaRazer support more mice! The more you can share, the faster this goes.
+        [Adding a device](https://github.com/Athesias/omarazer/blob/main/docs/adding-a-device.md) explains each step.
+  - type: input
+    id: model
+    attributes:
+      label: Mouse
+      description: Brand and exact model, and the edition if there is one.
+      placeholder: Razer DeathAdder V3 Pro (white)
+    validations:
+      required: true
+  - type: textarea
+    id: probe
+    attributes:
+      label: Probe output
+      description: |
+        Run `tools/probe-device.sh > my-mouse.txt` from a clone of this repository and attach the file (drag it here), or paste it.
+        It changes nothing on the mouse and masks serial numbers. If the mouse has a cable and a wireless dongle, run it both ways.
+      render: text
+  - type: textarea
+    id: works
+    attributes:
+      label: What works today, and what doesn't
+      description: OmaRazer falls back to any mouse OpenRazer knows, so some things may already work. Lighting effects, DPI, polling, buttons, battery, sleep?
+  - type: textarea
+    id: buttons
+    attributes:
+      label: Buttons
+      description: Each button, what it does out of the box, and what "Learn a button" shows for it (or that nothing happens).
+  - type: textarea
+    id: photo
+    attributes:
+      label: A top-down photo
+      description: A straight top-down photo or product shot of the mouse helps with the drawing.
+  - type: dropdown
+    id: help
+    attributes:
+      label: Can you help?
+      options:
+        - I'd like to send the pull request myself
+        - I can test changes on my mouse
+        - I can only share the information above
+    validations:
+      required: true
