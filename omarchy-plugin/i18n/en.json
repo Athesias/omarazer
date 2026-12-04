@@ -1,0 +1,21 @@
+{
+  "mouse": "Mouse",
+  "open": "Open OmaRazer",
+  "status.checking": "Checking",
+  "status.away": "Not connected",
+  "status.asleep": "Asleep",
+  "status.charging": "Charging",
+  "status.onBattery": "On battery",
+  "scroll.header": "Scroll wheel",
+  "scroll.tactile": "Tactile",
+  "scroll.smooth": "Smooth",
+  "agents.header": "Agents",
+  "agents.alerts": "Red when an agent needs you",
+  "agents.done": "Also when an agent finishes",
+  "agents.doneDescription": "Light up at the end of every turn, not only for questions and permission prompts",
+  "agents.nobody": "No agent is waiting for you",
+  "agents.oneWaiting": "%1 is waiting for you",
+  "agents.manyWaiting": { "one": "%1 agent is waiting for you", "other": "%1 agents are waiting for you" },
+  "agents.dismiss": "Dismiss",
+  "agents.dismissTooltip": "Turn the lights back until an agent asks again"
+}

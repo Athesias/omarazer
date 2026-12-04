@@ -13,9 +13,11 @@ jobs:
     steps:
       - name: Install build dependencies
         run: |
-          pacman -Syu --noconfirm --needed base-devel git qt6-base qt6-declarative qt6-svg qt6-wayland dbus
+          pacman -Syu --noconfirm --needed base-devel git qt6-base qt6-declarative qt6-svg qt6-wayland dbus nodejs
       - uses: actions/checkout@v4
       - name: Build
         run: bin/build
       - name: Test
         run: dbus-run-session -- bin/test
+      - name: Test the Omarchy bar widget
+        run: node omarchy-plugin/tests/model.test.js

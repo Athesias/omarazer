@@ -76,6 +76,9 @@ public:
     bool setPollRate(int hz);
     bool setIdleTime(int seconds);
     bool setLowBatteryThreshold(int percent);
+    // 0 tactile, 1 free spin, as the mouse has it now (its scroll-mode
+    // button changes it without telling anyone); -1 when it can't say.
+    int scrollMode();
     bool setScrollMode(int mode);
     bool setScrollAcceleration(bool on);
     bool setSmartReel(bool on);

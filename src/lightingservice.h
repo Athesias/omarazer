@@ -31,6 +31,8 @@ public:
     bool keepingDriverMode() const { return m_driverMode; }
     // How long one frame waits for the next.
     static constexpr int FrameMs = 50;
+    // How often a paused animation checks whether an alert is over.
+    static constexpr int AlertCheckMs = 250;
 
 private:
     void tick();

@@ -1,5 +1,6 @@
 #include "backend.h"
 
+#include "alert.h"
 #include "cycle.h"
 #include "lightingservice.h"
 
@@ -324,6 +325,15 @@ bool Backend::applyLighting() {
     if (!m_device->awake())
         return false;
     m_identifying = false;
+    // An alert (alert.h) wins over the profile until it's cleared; the
+    // lighting service holds its frames back meanwhile.
+    const QColor alert = Alert::color();
+    if (alert.isValid()) {
+        bool done = true;
+        for (const char *zone : {"underglow", "logo", "wheel"})
+            done = m_device->setBrightness(zone, 100) && done;
+        return m_device->setEffect("all", "static", alert) && done;
+    }
     // The underglow follows the device-wide brightness; the logo and the
     // wheel each have their own.
     bool done = m_device->setBrightness("underglow", l.value("brightness").toDouble());

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "athesias.omarazer",
+  "name": "OmaRazer",
+  "version": "0.1.0",
+  "author": "Allan Larson",
+  "license": "MIT",
+  "description": "Your Razer mouse in the bar: battery, tactile or smooth scrolling, and red lights while a coding agent waits for you.",
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "OmaRazer",
+    "description": "Mouse battery, scroll wheel mode, and a red mouse while a coding agent waits for you.",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "agentAlerts": true,
+      "alertOnDone": false,
+      "alertColor": "#ff0000",
+      "pollSeconds": 60
+    },
+    "schema": [
+      { "key": "agentAlerts", "type": "bool", "label": "Light the mouse while an agent needs input", "default": true },
+      { "key": "alertOnDone", "type": "bool", "label": "Also when an agent finishes its turn", "default": false },
+      { "key": "alertColor", "type": "string", "label": "Alert color (#rrggbb)", "default": "#ff0000" },
+      { "key": "pollSeconds", "type": "int", "label": "Battery check interval (seconds)", "min": 15, "max": 600, "default": 60 }
+    ]
+  }
+}

@@ -2,6 +2,7 @@
 // without a display, takes --json, and exits 0 or 1 with errors on stderr.
 #include "cli.h"
 
+#include "alert.h"
 #include "backend.h"
 #include "lightingservice.h"
 #include "macros.h"
@@ -37,6 +38,12 @@ static const char *Usage =
     "                                   the mouse's own rainbow, or your colors,\n"
     "                                   SECONDS for one full cycle\n"
     "  omarazer lighting preset [NAME]  list lighting presets, or apply one\n"
+    "  omarazer scroll [tactile|free|toggle]\n"
+    "                                   Show or change the scroll wheel mode\n"
+    "                                   (smooth is another name for free)\n"
+    "  omarazer alert [on [COLOR]|off]  Light the whole mouse one color (red by\n"
+    "                                   default) until turned off, without\n"
+    "                                   changing the profile\n"
     "  omarazer service                 Animate custom spectrum and wave, and keep\n"
     "                                   driver mode on through sleep (started by\n"
     "                                   OmaRazer when needed)\n"
@@ -77,6 +84,13 @@ static QJsonObject status(Backend &backend) {
     s.insert("stage", d->activeStage());
     s.insert("stages", QJsonArray::fromVariantList(d->stages()));
     s.insert("pollRate", d->pollRate());
+    if (d->awake()) {
+        const int mode = d->scrollMode();
+        if (mode >= 0)
+            s.insert("scroll", mode == 1 ? "free" : "tactile");
+    }
+    const QColor alert = Alert::color();
+    s.insert("alert", alert.isValid() ? QJsonValue(alert.name()) : QJsonValue());
     return s;
 }
 
@@ -110,7 +124,19 @@ int runCli(int argc, char *argv[]) {
         return 0;
     }
 
-    static const QStringList known{"status", "apply", "profile", "dpi", "lighting", "theme-sync", "preset", "service"};
+    // Asking about the alert needs no mouse, and runs from the bar.
+    if (command == "alert" && args.isEmpty()) {
+        const QColor alert = Alert::color();
+        if (json)
+            out << QJsonDocument(QJsonObject{{"ok", true}, {"alert", alert.isValid() ? QJsonValue(alert.name()) : QJsonValue()}})
+                       .toJson(QJsonDocument::Compact) << "\n";
+        else
+            out << (alert.isValid() ? "Alert: " + alert.name() : QString("No alert")) << "\n";
+        return 0;
+    }
+
+    static const QStringList known{"status", "apply", "profile", "dpi", "lighting", "theme-sync", "preset", "service",
+                                   "scroll", "alert"};
     if (!known.contains(command)) {
         err << "omarazer: unknown command '" << command << "'\n\n" << Usage;
         return 1;
@@ -190,6 +216,31 @@ int runCli(int argc, char *argv[]) {
         }
     }
 
+    // The alert is kept even while the mouse sleeps or is away, so whatever
+    // lights it next (the window, the lighting service, the next call) uses
+    // it. "applied" says whether the mouse shows it yet; call again if not.
+    if (command == "alert") {
+        const QString what = args.value(0);
+        QColor color;
+        if (what == "on") {
+            color = QColor(args.value(1, "#ff0000"));
+            if (!color.isValid())
+                return fail("not a color: " + args.value(1), json);
+            if (!Alert::set(color))
+                return fail("could not write " + Alert::path(), json);
+        } else if (what == "off") {
+            Alert::clear();
+        } else {
+            return fail("usage: omarazer alert [on [COLOR]|off]", json);
+        }
+        const bool applied = device->awake() && backend.applyLighting();
+        const QJsonObject result{{"ok", true},
+                                 {"alert", color.isValid() ? QJsonValue(color.name()) : QJsonValue()},
+                                 {"applied", applied}};
+        const QString state = color.isValid() ? "Alert: " + color.name() : QString("Alert off");
+        return done(result, applied ? state : state + " (the mouse is asleep or away; it shows once it's applied again)");
+    }
+
     const bool presetCommand = command == "lighting" && args.value(0) == "preset";
     if (presetCommand && args.size() == 1) {
         QString text;
@@ -237,6 +288,30 @@ int runCli(int argc, char *argv[]) {
         const int stage = backend.profileJson().value("dpi").toObject().value("active").toInt();
         return done(QJsonObject{{"ok", true}, {"stage", stage}, {"dpi", QJsonArray{device->dpiX(), device->dpiY()}}},
                     QString("Stage %1: %2 DPI").arg(stage).arg(device->dpiX()));
+    }
+
+    if (command == "scroll") {
+        const QString what = args.value(0);
+        int mode = device->scrollMode();
+        if (mode < 0)
+            mode = backend.profileJson().value("scroll").toObject().value("mode").toInt();
+        if (what == "toggle")
+            mode = mode == 1 ? 0 : 1;
+        else if (what == "free" || what == "smooth")
+            mode = 1;
+        else if (what == "tactile")
+            mode = 0;
+        else if (!what.isEmpty())
+            return fail("usage: omarazer scroll [tactile|free|toggle]", json);
+        const QString name = mode == 1 ? "free" : "tactile";
+        if (what.isEmpty())
+            return done(QJsonObject{{"ok", true}, {"scroll", name}}, "Scroll: " + name);
+        // Saved in the profile, and set on the mouse even when the profile
+        // already says so: the mouse's own button may have changed it.
+        backend.set("scroll.mode", mode);
+        if (!device->setScrollMode(mode))
+            return fail(device->lastError(), json);
+        return done(QJsonObject{{"ok", true}, {"scroll", name}}, "Scroll: " + name);
     }
 
     if (command == "lighting") {

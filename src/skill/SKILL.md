@@ -33,6 +33,8 @@ omarazer lighting wave "#ff3fb4,#8a3ffc,#00e5ff" 3   # 2-8 colors, seconds per c
 omarazer lighting spectrum rainbow                    # the mouse's own rainbow again
 omarazer lighting preset        # list lighting presets (* marks the one in use)
 omarazer lighting preset "Ocean" # apply a preset by name
+omarazer scroll toggle          # tactile <-> free spin; also: tactile, free (smooth); no argument shows it
+omarazer alert on "#ff0000"     # whole mouse one color until `omarazer alert off`; not saved to the profile
 omarazer preset                 # print the input-remapper preset the buttons produce
 omarazer                        # open the window
 ```

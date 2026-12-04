@@ -293,6 +293,13 @@ bool RazerDevice::setDriverMode(bool on) {
                    {QVariant::fromValue(uchar(on ? 0x03 : 0x00)), QVariant::fromValue(uchar(0x00))}));
 }
 
+int RazerDevice::scrollMode() {
+    const QDBusMessage reply = call("razer.device.scroll", "getScrollMode");
+    if (reply.type() == QDBusMessage::ErrorMessage || reply.arguments().isEmpty())
+        return -1;
+    return reply.arguments().value(0).toInt();
+}
+
 bool RazerDevice::setScrollMode(int mode) {
     return ok(call("razer.device.scroll", "setScrollMode", {QVariant::fromValue(uchar(mode))}));
 }

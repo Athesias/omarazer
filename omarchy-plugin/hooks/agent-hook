@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Tells the OmaRazer bar widget what a coding agent is doing, so the mouse can
+# turn red while one waits for you. Agents run it from their hooks with the
+# event on stdin (see hooks/install):
+#
+#   agent-hook <claude|codex|agy> <event>
+#
+# It reports one of working, waiting, done or end, and never blocks or
+# changes what the agent does.
+
+agent="$1"
+event="$2"
+input=$(head -c 65536)
+
+field() {
+  jq -r "$1 // empty" <<<"$input" 2>/dev/null | head -c 256
+}
+
+state=""
+case "$agent:$event" in
+  # Claude Code: a permission prompt or a question is waiting; "idle_prompt"
+  # is Claude's reminder a minute after it finished, which is "done".
+  claude:Notification)
+    case "$(field .notification_type)" in
+      idle_prompt) state=done ;;
+      *) state=waiting ;;
+    esac ;;
+  claude:PermissionRequest) state=waiting ;;
+  claude:UserPromptSubmit | claude:PostToolUse | claude:PostToolUseFailure) state=working ;;
+  claude:Stop) state=done ;;
+  claude:SessionEnd) state=end ;;
+
+  codex:PermissionRequest) state=waiting ;;
+  codex:UserPromptSubmit | codex:PostToolUse) state=working ;;
+  codex:Stop) state=done ;;
+
+  # Antigravity has no event for "waiting on you"; herdr notices that from the
+  # screen. Its turns still start and end here.
+  agy:PreInvocation | agy:PostToolUse) state=working ;;
+  agy:Stop) state=done ;;
+esac
+
+# Antigravity wants a JSON object back from every hook.
+[[ $agent == agy ]] && printf '{}\n'
+[[ -n $state ]] || exit 0
+
+session=$(field '.session_id // .conversationId // .thread_id')
+[[ $session =~ ^[A-Za-z0-9_.:-]{1,128}$ ]] || session="pid$PPID"
+
+# The agent's ancestor PIDs, so the widget forgets a session whose agent has
+# gone away without saying so.
+pids=""
+pid=$PPID
+for _ in {1..32}; do
+  [[ $pid -gt 1 && -r /proc/$pid/stat ]] || break
+  pids+="${pids:+,}$pid"
+  stat=$(</proc/$pid/stat)
+  stat=${stat##*) }
+  pid=$(cut -d' ' -f2 <<<"$stat")
+done
+
+omarchy-shell athesias.omarazer agent "$agent" "$session" "$state" "$pids" >/dev/null 2>&1 &
+exit 0

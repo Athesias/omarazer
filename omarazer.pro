@@ -5,6 +5,7 @@ TARGET = omarazer
 TEMPLATE = app
 
 HEADERS += \
+    src/alert.h \
     src/backend.h \
     src/cli.h \
     src/cycle.h \
@@ -20,6 +21,7 @@ HEADERS += \
 
 SOURCES += \
     src/main.cpp \
+    src/alert.cpp \
     src/backend.cpp \
     src/cli.cpp \
     src/cycle.cpp \

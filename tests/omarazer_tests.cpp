@@ -6,6 +6,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include "alert.h"
 #include "backend.h"
 #include "cycle.h"
 #include "keycodes.h"
@@ -290,6 +291,27 @@ private slots:
         o = Store::set(o, "lighting.mode", "zones");
         QCOMPARE(Store::get(o, "lighting.zones.logo").toString(), QString("#123456"));
         QCOMPARE(Store::get(o, "lighting.mode").toString(), QString("zones"));
+    }
+
+    // Alert
+
+    void alertComesAndGoes()
+    {
+        QTemporaryDir dir;
+        Alert::setPathForTesting(dir.filePath("runtime/omarazer/alert"));
+        QVERIFY(!Alert::color().isValid());
+        QVERIFY(!Alert::clear());
+        QVERIFY(Alert::set(QColor("red")));
+        QCOMPARE(Alert::color(), QColor("#ff0000"));
+        QVERIFY(Alert::set(QColor("#00ff00")));
+        QCOMPARE(Alert::color(), QColor("#00ff00"));
+        QVERIFY(Alert::clear());
+        QVERIFY(!Alert::color().isValid());
+        // Anything that isn't a color is no alert.
+        write(Alert::path(), "<b>not a color</b>\n");
+        QVERIFY(!Alert::color().isValid());
+        QVERIFY(!Alert::set(QColor()));
+        Alert::setPathForTesting({});
     }
 
     // Remapper

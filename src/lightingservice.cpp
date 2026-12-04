@@ -1,5 +1,6 @@
 #include "lightingservice.h"
 
+#include "alert.h"
 #include "cycle.h"
 #include "razerdevice.h"
 #include "store.h"
@@ -77,6 +78,14 @@ void Animator::schedule(int ms) {
 void Animator::tick() {
     if (!m_playing || m_held)
         return;
+    // An alert has the mouse (alert.h): look again shortly, and show the
+    // animation afresh once it's gone.
+    if (Alert::color().isValid()) {
+        m_show = true;
+        m_last.clear();
+        schedule(AlertCheckMs);
+        return;
+    }
     if (!m_device->awake()) {
         // The live timer notices when it wakes.
         m_show = true;

@@ -85,6 +85,9 @@ mouse in one go. See [Help support more mice](#help-support-more-mice).
 - Undo and redo for every change.
 - Themed by your Omarchy theme live: background, text, accent, palette, light
   themes, and Hyprland's window rounding.
+- **In the Omarchy bar**: the battery, a tactile/smooth scroll switch, and a
+  mouse that turns red while a coding agent (Claude Code, Codex, anything in
+  herdr) waits for you. See [the bar widget](omarchy-plugin/README.md).
 - A command line for scripts and key bindings, and an agent skill so coding
   agents can change your mouse settings for you.
 
@@ -160,6 +163,16 @@ your password). That gives you:
 Remove it again with `sudo pacman -R omarazer`. Your settings in
 `~/.config/omarazer/` stay.
 
+### 3. The bar widget (optional)
+
+```sh
+omarchy-plugin/install
+```
+
+Puts the mouse's battery in the Omarchy bar, with a panel for the scroll
+wheel and agent alerts, and hooks Claude Code, Codex and Antigravity up to
+it. [The bar widget](omarchy-plugin/README.md) explains what it changes.
+
 ## First steps
 
 1. Open **OmaRazer** from the launcher (or run `omarazer`).
@@ -234,6 +247,8 @@ omarazer lighting theme palette    # follow the Omarchy theme: accent, palette o
 omarazer lighting wave "#ff3fb4,#8a3ffc,#00e5ff" 3  # your colors, 3 s a cycle
 omarazer lighting spectrum rainbow # back to the mouse's own rainbow
 omarazer lighting preset [NAME]    # list lighting presets, or apply one
+omarazer scroll [tactile|free|toggle]  # the scroll wheel mode
+omarazer alert on [COLOR] | off    # the whole mouse one color, for a while
 omarazer preset                    # the input-remapper preset the buttons produce
 omarazer skill install             # agent skill in ~/.claude/skills/omarazer
 ```
@@ -256,6 +271,7 @@ output.
 | [Lighting](docs/lighting.md) | Effects, Omarchy theme lighting, custom cycles, presets, the LED layout |
 | [Buttons, Hypershift and macros](docs/buttons.md) | Remaps, Hypershift, the mouse's own buttons, raw mouse buttons, global shortcuts on Wayland (Discord), games |
 | [Command line](docs/cli.md) | Every command and option |
+| [The bar widget](omarchy-plugin/README.md) | Battery, scroll mode and agent alerts in the Omarchy bar |
 | [Configuration](docs/configuration.md) | The `config.json` format, field by field |
 | [Architecture](docs/architecture.md) | How OmaRazer is put together, for contributors |
 | [Troubleshooting](docs/troubleshooting.md) | When something doesn't work |
@@ -298,6 +314,7 @@ the design.
 bin/build     # build/omarazer
 bin/test      # the Qt Test suite, offscreen
 bin/install   # build and install the Arch package
+node omarchy-plugin/tests/model.test.js   # the bar widget's logic
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow, code

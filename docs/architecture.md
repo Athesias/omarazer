@@ -51,11 +51,13 @@ It never talks to hardware directly. It relies on two system services:
 | `src/inputlistener.{h,cpp}` | "Learn a button": reads the mouse's raw input events |
 | `src/cycle.{h,cpp}` | The math for custom spectrum and wave frames |
 | `src/lightingservice.{h,cpp}` | `omarazer service`: the animator, driver-mode keeping, and its D-Bus interface |
+| `src/alert.{h,cpp}` | `omarazer alert`: a temporary color, kept in `$XDG_RUNTIME_DIR`, that every lighting path shows instead of the profile's |
 | `src/theme.{h,cpp}` | Reading the Omarchy theme, the palette the UI uses, and theme LED colors |
 | `src/translator.{h,cpp}`, `src/i18n/` | Translations |
 | `src/qml/` | The interface: `Main.qml` and one file per page, plus shared components (`Card`, `MouseView`, `ColorPicker`, ...) |
 | `src/qml/MouseView.qml` | The mouse drawing, traced from a photo: shapes, LED positions, clickable buttons |
 | `src/skill/SKILL.md` | The agent skill installed by `omarazer skill install` |
+| `omarchy-plugin/` | The Omarchy bar widget (QML, run by the Omarchy shell): it only calls the `omarazer` command line |
 | `tests/omarazer_tests.cpp` | The Qt Test suite |
 | `pkgbuild/` | The Arch package: PKGBUILD, desktop entries, icon |
 | `tools/probe-device.sh` | Collects what's needed to support a new mouse |

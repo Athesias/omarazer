@@ -17,6 +17,8 @@ changes in the window, and an open window picks them up straight away.
 - [profile](#profile)
 - [dpi](#dpi)
 - [lighting](#lighting)
+- [scroll](#scroll)
+- [alert](#alert)
 - [theme-sync](#theme-sync)
 - [preset](#preset)
 - [service](#service)
@@ -45,14 +47,16 @@ With `--json`:
  "serial": "XX0000000000000", "firmware": "v2.50", "battery": 82, "charging": true,
  "dpi": [800, 800], "stage": 2, "stages": [{"x": 400, "y": 400}, ...],
  "pollRate": 1000, "profile": "Default", "profiles": ["Default"],
- "lighting": "theme", "remapper": "active"}
+ "lighting": "theme", "remapper": "active", "scroll": "tactile", "alert": null}
 ```
 
 When OmaRazer can't reach the mouse, `ok` is `false` and `problem` and
 `detail` say why (the same message as the banner in the window). When the
 mouse is asleep, the text output says so and the JSON has `"awake": false`.
 `remapper` is input-remapper's state: `idle`, `applying`, `active`, `stopped`
-or `error`.
+or `error`. `scroll` is the wheel's mode as the mouse has it (`tactile` or
+`free`; only while it's awake), and `alert` the color of an
+[alert](#alert), or `null`.
 
 ## apply
 
@@ -106,6 +110,39 @@ omarazer lighting preset Aurora      # apply one (any effect, case doesn't matte
 
 Colors can be anything Qt understands: `#rrggbb`, `#rgb`, or names such as
 `red`. Zones and per-LED colors are set in the window, or with presets.
+
+## scroll
+
+```sh
+omarazer scroll            # show the mode: tactile or free
+omarazer scroll toggle     # switch between them
+omarazer scroll tactile    # notched
+omarazer scroll free       # free spin; "smooth" works too
+```
+
+Saved in the active profile, and set on the mouse even when the profile
+already says so, because the mouse's own scroll-mode button changes the mode
+without telling anyone. `omarazer scroll` reads the mode from the mouse.
+
+## alert
+
+```sh
+omarazer alert                  # "Alert: #ff0000" or "No alert"
+omarazer alert on               # every LED red, at full brightness
+omarazer alert on "#ff8800"     # or any color
+omarazer alert off              # back to the profile's lighting
+```
+
+An alert takes the whole mouse over until it's turned off, without touching
+the profile: it lives in `$XDG_RUNTIME_DIR/omarazer/alert`, so it's gone after
+you log out. While it's on, everything that lights the mouse shows the alert
+instead: the window, `omarazer lighting`, theme changes, and the lighting
+service, which pauses a custom spectrum or wave and picks it up again after.
+
+The alert is kept even while the mouse sleeps. With `--json`, `applied` says
+whether the mouse shows it yet; if it's `false`, run the same command again
+once the mouse is awake. The [bar widget](../omarchy-plugin/README.md) uses
+this to turn the mouse red while a coding agent waits for you.
 
 ## theme-sync
 

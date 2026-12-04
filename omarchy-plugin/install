@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# Installs the OmaRazer bar widget into the Omarchy shell, puts it on the bar,
+# and tells Claude Code, Codex and Antigravity to report to it.
+#
+#   omarchy-plugin/install              install or update
+#   omarchy-plugin/install --no-hooks   only the widget
+#   omarchy-plugin/install --uninstall  remove the widget and the agent hooks
+#
+# Agent configs are backed up next to themselves (*.bak-omarazer) before the
+# first change, and running it again changes nothing.
+set -euo pipefail
+
+SOURCE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+ID="athesias.omarazer"
+TARGET="$HOME/.config/omarchy/plugins/$ID"
+HOOK="$TARGET/hooks/agent-hook"
+
+mode="install"
+hooks=1
+for arg in "$@"; do
+  case "$arg" in
+    --uninstall) mode="uninstall" ;;
+    --no-hooks) hooks=0 ;;
+    *) echo "usage: $0 [--no-hooks|--uninstall]" >&2; exit 1 ;;
+  esac
+done
+
+# Adds (or with "remove", takes out) the agent-hook entries in one agent's
+# config, leaving everything else as it was.
+agent_hooks() {
+  python3 -I - "$1" "$HOOK" "$mode" <<'PY'
+import json, os, shutil, sys
+
+which, hook, mode = sys.argv[1], sys.argv[2], sys.argv[3]
+home = os.path.expanduser("~")
+
+def command(agent, event):
+    return f"{hook} {agent} {event}"
+
+if which == "claude":
+    path, agent = f"{home}/.claude/settings.json", "claude"
+    events = ["Notification", "UserPromptSubmit", "PostToolUse", "Stop", "SessionEnd"]
+    entry = lambda e: {"hooks": [{"type": "command", "command": command(agent, e), "async": True}]}
+elif which == "codex":
+    path, agent = f"{home}/.codex/hooks.json", "codex"
+    events = ["PermissionRequest", "UserPromptSubmit", "PostToolUse", "Stop"]
+    entry = lambda e: {"hooks": [{"type": "command", "command": command(agent, e), "timeout": 10}]}
+else:
+    path, agent = f"{home}/.gemini/config/hooks.json", "agy"
+    events = ["PreInvocation", "Stop"]
+    entry = None
+
+if not os.path.isdir(os.path.dirname(path)):
+    print(f"  {which}: not installed, skipped")
+    sys.exit(0)
+try:
+    with open(path) as f:
+        config = json.load(f)
+except FileNotFoundError:
+    config = {}
+if not isinstance(config, dict):
+    print(f"  {which}: {path} isn't a JSON object, skipped")
+    sys.exit(0)
+before = json.dumps(config, sort_keys=True)
+
+def ours(handler):
+    return isinstance(handler, dict) and hook in str(handler.get("command", ""))
+
+if which == "agy":
+    # Antigravity: named hooks, each with flat handler lists.
+    if mode == "uninstall":
+        config.pop("omarazer", None)
+    else:
+        config["omarazer"] = {e: [{"type": "command", "command": command(agent, e), "timeout": 5}] for e in events}
+else:
+    if not isinstance(config.get("hooks"), dict):
+        if mode == "uninstall":
+            print(f"  {which}: up to date")
+            sys.exit(0)
+        config["hooks"] = {}
+    table = config["hooks"]
+    for event in list(table.keys()) if mode == "uninstall" else events:
+        groups = table.get(event, [])
+        if not isinstance(groups, list):
+            continue
+        kept = []
+        for g in groups:
+            handlers = g.get("hooks", []) if isinstance(g, dict) else []
+            if any(ours(h) for h in handlers):
+                rest = [h for h in handlers if not ours(h)]
+                if rest:
+                    kept.append({**g, "hooks": rest})
+            else:
+                kept.append(g)
+        if mode != "uninstall":
+            kept.append(entry(event))
+        if kept:
+            table[event] = kept
+        else:
+            table.pop(event, None)
+
+if json.dumps(config, sort_keys=True) == before:
+    print(f"  {which}: up to date")
+    sys.exit(0)
+if os.path.exists(path) and not os.path.exists(path + ".bak-omarazer"):
+    shutil.copy2(path, path + ".bak-omarazer")
+tmp = path + ".tmp-omarazer"
+with open(tmp, "w") as f:
+    json.dump(config, f, indent=2)
+    f.write("\n")
+os.replace(tmp, path)
+print(f"  {which}: {'removed from' if mode == 'uninstall' else 'updated'} {path}")
+PY
+}
+
+if [[ $mode == uninstall ]]; then
+  echo "Agent hooks:"
+  for agent in claude codex agy; do agent_hooks "$agent"; done
+  omarchy-shell athesias.omarazer dismiss >/dev/null 2>&1 || true
+  omarazer alert off >/dev/null 2>&1 || true
+  rm -rf "$TARGET"
+  echo "Removed $TARGET. Take it off the bar in ~/.config/omarchy/shell.json if it's still listed."
+  exit 0
+fi
+
+command -v omarazer >/dev/null || echo "Note: omarazer isn't on PATH yet; install it with bin/install first."
+command -v jq >/dev/null || echo "Note: the agent hook needs jq (omarchy pkg add jq)."
+
+mkdir -p "$TARGET/hooks" "$TARGET/i18n"
+install -m 644 "$SOURCE"/manifest.json "$SOURCE"/Service.qml "$SOURCE"/Panel.qml "$SOURCE"/Model.js "$SOURCE"/README.md "$TARGET/"
+install -m 644 "$SOURCE"/i18n/*.json "$TARGET/i18n/"
+install -m 755 "$SOURCE"/hooks/agent-hook "$TARGET/hooks/"
+echo "Installed the widget in $TARGET"
+
+# The shell finds new plugins on a rescan.
+omarchy-shell shell rescanPlugins >/dev/null 2>&1 || true
+for _ in {1..20}; do
+  omarchy plugin list 2>/dev/null | grep -q "^$ID " && break
+  sleep 0.25
+done
+
+if ! grep -q "\"$ID\"" "$HOME/.config/omarchy/shell.json" 2>/dev/null; then
+  # Beside Omarchy's own agents widget when it's there.
+  if grep -q '"omarchy.agents"' "$HOME/.config/omarchy/shell.json" 2>/dev/null; then
+    omarchy plugin enable "$ID" --after omarchy.agents >/dev/null
+  else
+    omarchy plugin enable "$ID" --section right >/dev/null
+  fi
+  echo "Put it on the bar"
+fi
+
+if [[ $hooks == 1 ]]; then
+  echo "Agent hooks:"
+  for agent in claude codex agy; do agent_hooks "$agent"; done
+  echo "Agents already running pick the hooks up when they next start."
+fi
