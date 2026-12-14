@@ -6,6 +6,8 @@
   "status.asleep": "Asleep",
   "status.charging": "Charging",
   "status.onBattery": "On battery",
+  "battery.low": "Battery at %1",
+  "battery.critical": "Battery at %1. Charge it now",
   "scroll.header": "Scroll wheel",
   "scroll.tactile": "Tactile",
   "scroll.smooth": "Smooth",

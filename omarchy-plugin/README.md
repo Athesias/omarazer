@@ -4,7 +4,8 @@ A widget for the [Omarchy](https://omarchy.org) bar that puts your Razer mouse
 one click away:
 
 - **Battery**: click the mouse icon for the percentage. The icon turns the
-  bar's alert color at 15% or below while not charging.
+  bar's alert color at 15% or below while not charging. A notification warns
+  at 40, 30, 20 and 10%, then at every point from 5% down.
 - **Tactile or smooth scrolling**: right-click the icon to switch, or pick one
   in the panel.
 - **A red mouse while a coding agent needs you.** When Claude Code asks for
@@ -12,6 +13,11 @@ one click away:
   [herdr](https://herdr.dev) is blocked on you, every LED turns red. It goes
   back to your lighting as soon as the agent carries on, or when you click
   **Dismiss**. The red is never saved to a profile.
+
+OpenRazer has a battery notifier of its own, which below 33% repeats every ten
+minutes. Turn it off so you only get these warnings: set
+`battery_notifier = False` in `~/.config/openrazer/razer.conf`, then
+`systemctl --user restart openrazer-daemon`.
 
 It needs `omarazer` itself installed (`bin/install` in this repository) and
 the OpenRazer daemon running.
@@ -63,6 +69,7 @@ In the panel, or in the widget's entry in `~/.config/omarchy/shell.json`:
 | `agentAlerts` | `true` | Light the mouse while an agent needs input |
 | `alertOnDone` | `false` | Also when an agent finishes its turn |
 | `alertColor` | `"#ff0000"` | The alert color |
+| `batteryWarnings` | `true` | Low battery notifications at 40, 30, 20 and 10%, then every point from 5% |
 | `pollSeconds` | `60` | How often to read the battery (every 5 s while the panel is open) |
 
 ## From scripts and key bindings

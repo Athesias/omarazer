@@ -238,11 +238,44 @@ function trim(sessions) {
   return next
 }
 
+// ---------- Low battery ----------
+
+// The levels a draining mouse warns at: every ten points from 40%, then every
+// point from 5% down.
+var BatteryWarnAt = [40, 30, 20, 10, 5, 4, 3, 2, 1]
+var NoWarning = 101
+
+// The lowest warning level the battery is at or below, or NoWarning above 40%.
+function batteryStep(level) {
+  var step = NoWarning
+  for (var i = 0; i < BatteryWarnAt.length; i++) {
+    if (level <= BatteryWarnAt[i]) step = BatteryWarnAt[i]
+  }
+  return step
+}
+
+// Whether a reading warrants a warning. `warned` is the step last warned
+// about (NoWarning for none) and comes back updated: each step warns once
+// on the way down. Charging starts over, and so does a battery that is back
+// well above the last warning (charged while nobody was looking), with a
+// margin so a reading that wobbles by a point doesn't warn twice.
+function batteryWarning(level, charging, warned) {
+  warned = Number(warned)
+  if (!isFinite(warned)) warned = NoWarning
+  if (!(level >= 0 && level <= 100)) return { notify: false, warned: warned }
+  if (charging) return { notify: false, warned: NoWarning }
+  var step = batteryStep(level)
+  if (step < warned) return { notify: true, warned: step }
+  if (level >= warned + 5) return { notify: false, warned: step }
+  return { notify: false, warned: warned }
+}
+
 if (typeof module !== "undefined") {
   module.exports = {
     parseStatus: parseStatus, parseResult: parseResult, shortDeviceName: shortDeviceName,
     needsInput: needsInput, agentName: agentName, parsePids: parsePids, checkReport: checkReport,
     applyReport: applyReport, applyHerdr: applyHerdr, waiting: waiting, waitingNames: waitingNames,
-    dismissAll: dismissAll, dropDead: dropDead, hookPids: hookPids, isColor: isColor
+    dismissAll: dismissAll, dropDead: dropDead, hookPids: hookPids, isColor: isColor,
+    batteryStep: batteryStep, batteryWarning: batteryWarning, NoWarning: NoWarning
   }
 }

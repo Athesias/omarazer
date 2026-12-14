@@ -6,7 +6,8 @@ import "Model.js" as Model
 
 // One per shell, however many bars show the widget: reads the mouse through
 // the `omarazer` command line, keeps track of which coding agents wait on the
-// user, and turns the mouse red while any does (`omarazer alert`).
+// user, and turns the mouse red while any does (`omarazer alert`). Warns as
+// the battery runs down: at 40, 30, 20 and 10%, then at every point from 5%.
 //
 // Agents report over IPC from their hooks (hooks/agent-hook):
 //   omarchy-shell athesias.omarazer agent <agent> <session> <state> <pids>
@@ -27,6 +28,7 @@ Item {
   readonly property bool alertsEnabled: setting("agentAlerts", true) === true
   readonly property bool alertOnDone: setting("alertOnDone", false) === true
   readonly property string alertColor: Model.isColor(setting("alertColor", "")) ? setting("alertColor", "") : "#ff0000"
+  readonly property bool batteryWarnings: setting("batteryWarnings", true) === true
   readonly property int pollSeconds: Math.max(15, Math.min(600, Number(setting("pollSeconds", 60)) || 60))
 
   // The mouse, from the last `omarazer status --json`.
@@ -95,6 +97,7 @@ Item {
     // Asleep, the mouse can't say; keep the last reading.
     if (s.awake && s.battery >= 0) battery = s.battery
     if (s.awake) charging = s.charging
+    if (s.awake && s.battery >= 0) checkBattery(s.battery, s.charging)
     if (s.scroll) scroll = s.scroll
     problem = s.problem
     problemDetail = s.detail
@@ -114,6 +117,38 @@ Item {
 
   function openApp() {
     Quickshell.execDetached(["omarchy-launch-or-focus", "omarazer", "uwsm-app -- omarazer"])
+  }
+
+  // ---------- Low battery ----------
+
+  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+
+  // The step last warned about, kept across shell reloads so a reload
+  // doesn't warn again.
+  PersistentProperties {
+    id: persisted
+    reloadableId: "athesias.omarazer-battery"
+    property int batteryWarned: Model.NoWarning
+  }
+
+  // Waits for a widget's settings, so warnings turned off stay off at startup.
+  function checkBattery(level, charging) {
+    if (!configured) return
+    var r = Model.batteryWarning(level, charging, persisted.batteryWarned)
+    persisted.batteryWarned = r.warned
+    if (r.notify && batteryWarnings) warnBattery(level)
+  }
+
+  function warnBattery(level) {
+    var critical = level <= 5
+    var percent = I18n.formatNumber(level) + "%"
+    Quickshell.execDetached([
+      "notify-send", "-a", "OmaRazer",
+      "-i", critical ? "battery-caution" : "battery-low",
+      "-u", critical ? "critical" : "normal",
+      device ? Model.shortDeviceName(device) : strings.t("mouse"),
+      strings.t(critical ? "battery.critical" : "battery.low").arg(percent)
+    ])
   }
 
   Process {

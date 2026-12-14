@@ -123,4 +123,48 @@ test("agent names", () => {
   assert.strictEqual(M.agentName("newbot"), "Newbot")
 })
 
+test("battery warns every ten points from 40%, then every point from 5%", () => {
+  let warned = M.NoWarning
+  const warnedAt = []
+  for (let level = 60; level >= 0; level--) {
+    const r = M.batteryWarning(level, false, warned)
+    warned = r.warned
+    if (r.notify) warnedAt.push(level)
+  }
+  assert.deepStrictEqual(warnedAt, [40, 30, 20, 10, 5, 4, 3, 2, 1])
+})
+
+test("battery warns once per step, even when a reading repeats or wobbles", () => {
+  let r = M.batteryWarning(35, false, M.NoWarning)
+  assert.deepStrictEqual(r, { notify: true, warned: 40 })
+  for (const level of [35, 34, 36, 33, 32, 31]) {
+    r = M.batteryWarning(level, false, r.warned)
+    assert.strictEqual(r.notify, false, "warned again at " + level)
+  }
+  r = M.batteryWarning(30, false, r.warned)
+  assert.deepStrictEqual(r, { notify: true, warned: 30 })
+  assert.strictEqual(M.batteryWarning(31, false, 30).notify, false)
+  assert.strictEqual(M.batteryWarning(30, false, 30).notify, false)
+})
+
+test("a big drop between readings warns once, at the lowest step", () => {
+  assert.deepStrictEqual(M.batteryWarning(18, false, 40), { notify: true, warned: 20 })
+  assert.deepStrictEqual(M.batteryWarning(3, false, 20), { notify: true, warned: 3 })
+})
+
+test("charging starts the battery warnings over", () => {
+  assert.deepStrictEqual(M.batteryWarning(12, true, 20), { notify: false, warned: M.NoWarning })
+  assert.deepStrictEqual(M.batteryWarning(12, false, M.NoWarning), { notify: true, warned: 20 })
+  // Charged while asleep: well above the last warning starts over too.
+  assert.deepStrictEqual(M.batteryWarning(80, false, 10), { notify: false, warned: M.NoWarning })
+  assert.deepStrictEqual(M.batteryWarning(26, false, 20), { notify: false, warned: 30 })
+})
+
+test("no battery warning above 40% or without a reading", () => {
+  assert.strictEqual(M.batteryWarning(41, false, M.NoWarning).notify, false)
+  assert.deepStrictEqual(M.batteryWarning(-1, false, 20), { notify: false, warned: 20 })
+  assert.deepStrictEqual(M.batteryWarning(-1, true, 20), { notify: false, warned: 20 })
+  assert.strictEqual(M.batteryWarning(25, false, undefined).notify, true)
+})
+
 if (failed) { console.log(failed + " failed"); process.exit(1) }

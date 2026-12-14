@@ -25,12 +25,14 @@
       "agentAlerts": true,
       "alertOnDone": false,
       "alertColor": "#ff0000",
-      "pollSeconds": 60
+      "pollSeconds": 60,
+      "batteryWarnings": true
     },
     "schema": [
       { "key": "agentAlerts", "type": "bool", "label": "Light the mouse while an agent needs input", "default": true },
       { "key": "alertOnDone", "type": "bool", "label": "Also when an agent finishes its turn", "default": false },
       { "key": "alertColor", "type": "string", "label": "Alert color (#rrggbb)", "default": "#ff0000" },
+      { "key": "batteryWarnings", "type": "bool", "label": "Warn at 40, 30, 20 and 10% battery, then every point from 5%", "default": true },
       { "key": "pollSeconds", "type": "int", "label": "Battery check interval (seconds)", "min": 15, "max": 600, "default": 60 }
     ]
   }
